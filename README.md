@@ -26,6 +26,19 @@ Then open <http://localhost:5215/sluggers>. The app always serves under `/slugge
 Open `SluggersLeague.slnx` and press F5 (the `http` profile opens `/sluggers`). VS reads
 the same user-secrets: right-click the project → **Manage User Secrets**.
 
+## Importing seasons 1–2
+
+One-off, from the league's season 2 Google Sheet downloaded as `.xlsx`:
+
+```powershell
+dotnet run -- import "C:\path\to\New and Improved Database.xlsx"
+```
+
+It runs in one transaction (all or nothing), prints counts and warnings, and refuses to run
+twice; add `--replace` to delete the imported seasons 1–2 data and import again. League facts
+the sheet doesn't record reliably (owners, divisions, home fields, trades) are in
+`Import/LeagueHistory.cs`.
+
 ## Migrations: two equivalent ways
 
 Both run the same EF Core code; use whichever is handy.

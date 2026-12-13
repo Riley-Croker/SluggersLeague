@@ -1,8 +1,18 @@
 using Microsoft.EntityFrameworkCore;
 using SluggersLeague.Data;
 using SluggersLeague.Health;
+using SluggersLeague.Import;
 
-var builder = WebApplication.CreateBuilder(args);
+// "dotnet run -- import <file.xlsx>" runs the one-off season 1–2 importer and exits,
+// using the same configuration and database setup as the web app. Its arguments are
+// kept away from the host, which would otherwise try to read them as settings.
+var isImport = args is ["import", ..];
+var builder = WebApplication.CreateBuilder(isImport ? [] : args);
+if (isImport)
+{
+    // Hundreds of INSERTs would otherwise each log their SQL.
+    builder.Logging.AddFilter("Microsoft.EntityFrameworkCore", LogLevel.Warning);
+}
 
 // ---- Configuration -------------------------------------------------------------
 // Locally the connection string comes from user-secrets (see the .csproj); in
@@ -38,6 +48,11 @@ builder.Services.AddHealthChecks()
 
 var app = builder.Build();
 
+if (isImport)
+{
+    return await ImportCommand.RunAsync(app.Services, args[1..]);
+}
+
 // ---- Request pipeline (order matters) ---------------------------------------------
 // UsePathBase must run first: it moves "/sluggers" from Request.Path to
 // Request.PathBase, so everything after it sees "/standings" rather than
@@ -65,3 +80,4 @@ app.MapControllerRoute(
     .WithStaticAssets();
 
 app.Run();
+return 0;

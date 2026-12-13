@@ -672,6 +672,50 @@ namespace SluggersLeague.Data.Migrations
                         .HasDatabaseName("ix_character_aliases_character_id");
 
                     b.ToTable("character_aliases", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Alias = "Bowser Junior",
+                            CharacterId = 22
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Alias = "Bowser Jr",
+                            CharacterId = 22
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Alias = "DK",
+                            CharacterId = 29
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Alias = "Petey Pirhana",
+                            CharacterId = 56
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Alias = "Blue Noki",
+                            CharacterId = 14
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Alias = "Red Shy Guy",
+                            CharacterId = 70
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Alias = "Red Toad",
+                            CharacterId = 68
+                        });
                 });
 
             modelBuilder.Entity("SluggersLeague.Data.Entities.Editor", b =>
@@ -758,6 +802,10 @@ namespace SluggersLeague.Data.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("AwayScore")
+                        .HasColumnType("int")
+                        .HasColumnName("away_score");
+
                     b.Property<int>("AwayTeamId")
                         .HasColumnType("int")
                         .HasColumnName("away_team_id");
@@ -769,6 +817,10 @@ namespace SluggersLeague.Data.Migrations
                     b.Property<int?>("FieldId")
                         .HasColumnType("int")
                         .HasColumnName("field_id");
+
+                    b.Property<int?>("HomeScore")
+                        .HasColumnType("int")
+                        .HasColumnName("home_score");
 
                     b.Property<int>("HomeTeamId")
                         .HasColumnType("int")
@@ -827,6 +879,8 @@ namespace SluggersLeague.Data.Migrations
                     b.ToTable("games", null, t =>
                         {
                             t.HasCheckConstraint("ck_games_playoff_fields", "(stage = 'Playoffs') = (playoff_round IS NOT NULL) AND (stage = 'Playoffs') = (series_game_number IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_games_score", "(home_score IS NULL) = (away_score IS NULL) AND (home_score IS NULL OR (home_score >= 0 AND away_score >= 0 AND home_score <> away_score))");
 
                             t.HasCheckConstraint("ck_games_series_game_number", "series_game_number BETWEEN 1 AND 3");
 
@@ -979,7 +1033,7 @@ namespace SluggersLeague.Data.Migrations
 
                     b.ToTable("roster_moves", null, t =>
                         {
-                            t.HasCheckConstraint("ck_roster_moves_draft_fields", "(type = 'Draft') = (draft_round IS NOT NULL)");
+                            t.HasCheckConstraint("ck_roster_moves_draft_fields", "type = 'Draft' OR (draft_round IS NULL AND draft_pick IS NULL)");
 
                             t.HasCheckConstraint("ck_roster_moves_has_a_team", "from_team_id IS NOT NULL OR to_team_id IS NOT NULL");
                         });

@@ -88,6 +88,10 @@ public class SluggersDbContext(DbContextOptions<SluggersDbContext> options) : Db
                     "(stage = 'Playoffs') = (playoff_round IS NOT NULL) " +
                     "AND (stage = 'Playoffs') = (series_game_number IS NOT NULL)");
                 t.HasCheckConstraint("ck_games_series_game_number", "series_game_number BETWEEN 1 AND 3");
+                // A game has both scores or neither, and Sluggers games can't end tied.
+                t.HasCheckConstraint("ck_games_score",
+                    "(home_score IS NULL) = (away_score IS NULL) " +
+                    "AND (home_score IS NULL OR (home_score >= 0 AND away_score >= 0 AND home_score <> away_score))");
             });
         });
 
@@ -136,8 +140,10 @@ public class SluggersDbContext(DbContextOptions<SluggersDbContext> options) : Db
             {
                 t.HasCheckConstraint("ck_roster_moves_has_a_team",
                     "from_team_id IS NOT NULL OR to_team_id IS NOT NULL");
+                // Draft round/pick only make sense on a draft move, but a draft move may
+                // lack them (imported seasons don't record draft order).
                 t.HasCheckConstraint("ck_roster_moves_draft_fields",
-                    "(type = 'Draft') = (draft_round IS NOT NULL)");
+                    "type = 'Draft' OR (draft_round IS NULL AND draft_pick IS NULL)");
             });
         });
 

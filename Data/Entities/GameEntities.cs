@@ -1,8 +1,10 @@
 namespace SluggersLeague.Data.Entities;
 
 // What happened: games, the stat lines that make them up, and roster moves.
-// Nothing here stores a total. Scores, standings, leaders and records are all
-// calculated from stat lines, so they can never disagree with the games.
+// The final score is stored on the game (the one total kept): season 2 showed that
+// players' R columns don't always add up to the real score. Everything else
+// (standings' run totals aside, leaders, records, player and team stats) is
+// calculated from stat lines.
 
 public class Game
 {
@@ -27,6 +29,14 @@ public class Game
 
     public int AwayTeamId { get; set; }
     public Team AwayTeam { get; set; } = null!;
+
+    /// <summary>
+    /// Final score: the source of truth for who won and for standings. Stored rather
+    /// than summed from stat lines because runs sometimes score without being credited
+    /// to a player (4 of season 2's 30 games). Null until the game is played.
+    /// </summary>
+    public int? HomeScore { get; set; }
+    public int? AwayScore { get; set; }
 
     public int? FieldId { get; set; }
     public Field? Field { get; set; }
@@ -130,6 +140,8 @@ public class RosterMove
     public int? Week { get; set; }
     public DateOnly? Date { get; set; }
 
+    /// <summary>Only on draft moves. Null on imported drafts: the season 2 sheet records
+    /// who was drafted, not in what order.</summary>
     public int? DraftRound { get; set; }
     public int? DraftPick { get; set; }
 

@@ -66,5 +66,19 @@ public static class ReferenceData
         ];
         modelBuilder.Entity<Character>().HasData(
             characters.Select(c => new Character { Id = c.Id, Name = c.Name, Speed = c.Speed }));
+
+        // Other spellings found in the season 1–2 sheet. Matching is case-insensitive
+        // (the column's collation), so "Light Blue mii" needs no alias.
+        (int Id, int CharacterId, string Alias)[] aliases =
+        [
+            (1, 22, "Bowser Junior"), (2, 22, "Bowser Jr"),
+            (3, 29, "DK"),
+            (4, 56, "Petey Pirhana"),
+            (5, 14, "Blue Noki"),     // default-color rule: Noki is the blue one
+            (6, 70, "Red Shy Guy"),   // … Shy Guy the red one
+            (7, 68, "Red Toad"),      // … Toad the red one
+        ];
+        modelBuilder.Entity<CharacterAlias>().HasData(
+            aliases.Select(a => new CharacterAlias { Id = a.Id, CharacterId = a.CharacterId, Alias = a.Alias }));
     }
 }
