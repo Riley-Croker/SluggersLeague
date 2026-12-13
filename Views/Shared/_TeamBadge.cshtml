@@ -1,0 +1,15 @@
+@model TeamBadge
+@inject TeamBadges Badges
+@{
+    var (src, face) = await Badges.PictureAsync(Model.Team);
+    var color = ArtService.PlaceholderColor(Model.Team.Name);
+}
+@if (src is not null)
+{
+    <img class="portrait team-badge portrait-@Model.Size" src="@Url.Content(src)" alt="" loading="lazy"
+         style="--team-color: @color" title="@(face is null ? Model.Team.Name : $"{Model.Team.Name} · {face}")" />
+}
+else
+{
+    <partial name="_Portrait" model='new Portrait(Model.Team.Name, ArtKind.Team, Model.Size)' />
+}

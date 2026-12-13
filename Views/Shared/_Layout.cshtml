@@ -1,49 +1,57 @@
 ﻿<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-bs-theme="dark">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b1530" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Lilita+One&display=swap" />
     <title>@ViewData["Title"] - Sluggers League</title>
-    <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/SluggersLeague.styles.css" asp-append-version="true" />
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">Sluggers League</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
+    @{
+        var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+        string? Active(string c) => c == controller ? "active" : null;
+    }
+    <header class="site-header">
+        <nav class="navbar navbar-expand-md navbar-dark">
+            <div class="container">
+                <a class="navbar-brand brand" asp-controller="Home" asp-action="Index">
+                    <span class="brand-ball" aria-hidden="true"></span>
+                    <span class="brand-text">Sluggers<span class="brand-sub">League</span></span>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#site-nav"
+                        aria-controls="site-nav" aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item"><a class="nav-link text-dark" asp-controller="Standings" asp-action="Index">Standings</a></li>
-                        <li class="nav-item"><a class="nav-link text-dark" asp-controller="Schedule" asp-action="Index">Schedule</a></li>
-                        <li class="nav-item"><a class="nav-link text-dark" asp-controller="Leaders" asp-action="Index">Leaders</a></li>
-                        <li class="nav-item"><a class="nav-link text-dark" asp-controller="Players" asp-action="Index">Players</a></li>
-                        <li class="nav-item"><a class="nav-link text-dark" asp-controller="Records" asp-action="Index">Records</a></li>
+                <div class="collapse navbar-collapse" id="site-nav">
+                    <ul class="navbar-nav ms-auto">
+                        <li class="nav-item"><a class="nav-link @Active("Standings")" asp-controller="Standings" asp-action="Index">Standings</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Schedule")" asp-controller="Schedule" asp-action="Index">Schedule</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Leaders")" asp-controller="Leaders" asp-action="Index">Leaders</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Players")" asp-controller="Players" asp-action="Index">Players</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Records")" asp-controller="Records" asp-action="Index">Records</a></li>
                     </ul>
                 </div>
             </div>
         </nav>
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
 
-    <footer class="border-top footer text-muted">
+    <main role="main" class="container py-4">
+        @RenderBody()
+    </main>
+
+    <footer class="site-footer">
         <div class="container">
-            Sluggers League · Mario Super Sluggers draft league
+            Sluggers League · a Mario Super Sluggers draft league among friends.
+            Not affiliated with Nintendo.
         </div>
     </footer>
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

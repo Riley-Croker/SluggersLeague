@@ -1,29 +1,39 @@
 @model IEnumerable<Game>
-@* One line per game: Away score @ Home score, winner in bold, linking to the box score. *@
-<ul class="list-group game-list mb-3">
+@inject ArtService Art
+@* Each game as a mini scoreboard: stadium strip, away on top, home below, winner's score in yellow. *@
+<ul class="game-list mb-3">
     @foreach (var g in Model)
     {
         var played = g.HomeScore is not null;
-        var awayWon = played && g.AwayScore > g.HomeScore;
-        var homeWon = played && g.HomeScore > g.AwayScore;
-        <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
-            <span class="game-teams">
-                <span class="@(awayWon ? "fw-bold" : null)">@g.AwayTeam.Name @g.AwayScore</span>
-                <span class="text-muted">@@</span>
-                <span class="@(homeWon ? "fw-bold" : null)">@g.HomeTeam.Name @g.HomeScore</span>
-            </span>
-            <span class="text-muted small">
-                @if (g.Stage == GameStage.Playoffs)
-                {
-                    <text>@g.PlayoffRound game @g.SeriesGameNumber ·</text>
-                }
-                @(g.Field?.Name ?? "")
-                @if (g.TimeOfDay is not null) { <text>· @g.TimeOfDay</text> }
-            </span>
-            @if (played)
+        var rows = new[] { (Team: g.AwayTeam, Score: g.AwayScore, Won: played && g.AwayScore > g.HomeScore, Tag: "@"),
+                           (Team: g.HomeTeam, Score: g.HomeScore, Won: played && g.HomeScore > g.AwayScore, Tag: "") };
+        var fieldArt = g.Field is null ? null : Art.Find(ArtKind.Field, g.Field.Name);
+        <li class="game-card">
+            @if (fieldArt is not null)
             {
-                <a class="ms-auto small" asp-controller="Games" asp-action="Show" asp-route-id="@g.Id">Box score</a>
+                <div class="game-card-field" style="background-image: url('@Url.Content(fieldArt)')"></div>
             }
+            @foreach (var r in rows)
+            {
+                <div class="game-card-team @(r.Won ? "winner" : null)">
+                    <partial name="_TeamBadge" model='new TeamBadge(r.Team, "xs")' />
+                    <a asp-controller="Teams" asp-action="Show" asp-route-id="@r.Team.Id">@r.Team.Name</a>
+                    <span class="score">@(r.Score?.ToString() ?? "–")</span>
+                </div>
+            }
+            <div class="game-card-foot">
+                <span>
+                    @if (g.Stage == GameStage.Playoffs)
+                    {
+                        <text>@g.PlayoffRound G@(g.SeriesGameNumber) ·</text>
+                    }
+                    @(g.Field?.Name ?? "")@(g.TimeOfDay is not null ? $" · {g.TimeOfDay}" : "")
+                </span>
+                @if (played)
+                {
+                    <a asp-controller="Games" asp-action="Show" asp-route-id="@g.Id">Box score ›</a>
+                }
+            </div>
         </li>
     }
 </ul>

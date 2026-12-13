@@ -1,24 +1,48 @@
 @model (StatCategory Category, List<Leaderboard.Entry> Entries)
+@inject ArtService Art
+@* The leader (or everyone tied for first) gets a spotlight with their full picture; the rest are a list. *@
 <div class="card h-100 leaderboard">
-    <div class="card-header py-1 small fw-semibold">@Model.Category.Label</div>
+    <div class="card-header py-2 small">@Model.Category.Label</div>
     @if (Model.Entries.Count == 0)
     {
         <div class="card-body py-2 small text-muted">Nobody qualifies yet.</div>
     }
     else
     {
-        <ol class="list-group list-group-flush">
-            @foreach (var e in Model.Entries)
+        var top = Model.Entries[0];
+        var tiedForFirst = Model.Entries.Count(e => e.Rank == top.Rank);
+        <div class="leader-spot">
+            @if (Art.FindFullArt(top.Player.Name) is { } fullArt)
             {
-                <li class="list-group-item d-flex gap-2 py-1 small">
-                    <span class="text-muted rank">@e.Rank.</span>
-                    <span class="flex-grow-1">
-                        <a asp-controller="Players" asp-action="Show" asp-route-id="@e.Player.CharacterId">@e.Player.Name</a>
-                        <span class="text-muted">@e.Player.TeamNames</span>
-                    </span>
-                    <span class="fw-semibold num">@Model.Category.Show(e.Value)</span>
-                </li>
+                <img class="leader-art" src="@Url.Content(fullArt)" alt="" loading="lazy" />
             }
-        </ol>
+            else
+            {
+                <partial name="_Portrait" model='new Portrait(top.Player.Name, Size: "lg")' />
+            }
+            <div class="leader-spot-text">
+                <span class="leader-spot-rank">#1@(tiedForFirst > 1 ? $" (tied with {tiedForFirst - 1} more)" : "")</span>
+                <a asp-controller="Players" asp-action="Show" asp-route-id="@top.Player.CharacterId">@top.Player.Name</a>
+                <span class="d-block small text-muted">@top.Player.TeamNames</span>
+                <span class="leader-spot-value num">@Model.Category.Show(top.Value)</span>
+            </div>
+        </div>
+        @if (Model.Entries.Count > 1)
+        {
+            <ol class="list-group list-group-flush">
+                @foreach (var e in Model.Entries.Skip(1))
+                {
+                    <li class="list-group-item d-flex gap-2 py-1">
+                        <span class="rank">@e.Rank</span>
+                        <partial name="_Portrait" model='new Portrait(e.Player.Name, Size: "sm")' />
+                        <span class="flex-grow-1 lh-sm">
+                            <a asp-controller="Players" asp-action="Show" asp-route-id="@e.Player.CharacterId">@e.Player.Name</a>
+                            <span class="d-block small text-muted">@e.Player.TeamNames</span>
+                        </span>
+                        <span class="leader-value num">@Model.Category.Show(e.Value)</span>
+                    </li>
+                }
+            </ol>
+        }
     }
 </div>

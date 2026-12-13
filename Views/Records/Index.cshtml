@@ -4,7 +4,7 @@
     const int ShowHolders = 4;
 }
 
-<h1 class="h3">League records</h1>
+<h1>League records</h1>
 <p class="small text-muted">
     All seasons. Rate stats need a minimum to count: @Model.QualifierNote
     Season 1 kept only season totals, so it has no single-game records, and it only counts for stats it recorded.
@@ -12,22 +12,23 @@
 
 @foreach (var (title, groups) in new[] { ("Single season", Model.SeasonRecords), ("Single game", Model.GameRecords) })
 {
-    <h2 class="h4 mt-4">@title</h2>
+    <h2 class="mt-4">@title</h2>
     @foreach (var group in groups.Where(g => g.Records.Count > 0))
     {
         <h3 class="h6 mt-3">@group.Name</h3>
-        <div class="table-responsive">
-            <table class="table table-sm records">
+        <div class="table-wrap">
+            <table class="table table-sm records stat-table">
                 <tbody>
                     @foreach (var r in group.Records)
                     {
                         <tr>
                             <th scope="row" class="fw-normal text-muted">@r.Category.Label</th>
-                            <td class="fw-semibold num text-end">@r.Value</td>
+                            <td class="record-value num text-end">@r.Value</td>
                             <td>
                                 @foreach (var h in r.Holders.Take(ShowHolders))
                                 {
-                                    <span class="d-block">
+                                    <span class="who d-flex my-1">
+                                        <partial name="_Portrait" model='new Portrait(h.Name, Size: "xs")' />
                                         <a asp-controller="Players" asp-action="Show" asp-route-id="@h.CharacterId">@h.Name</a>
                                         @if (h.GameId is { } gameId)
                                         {

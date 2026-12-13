@@ -1,13 +1,13 @@
 @model PlayersPage
 @{ ViewData["Title"] = "Players"; }
 
-<h1 class="h3">Players</h1>
+<h1>Players</h1>
 <p class="text-muted small">Every character who has played in the league. Career totals across all seasons.</p>
 
 <input id="player-filter" class="form-control mb-3" type="search" placeholder="Filter by name or team"
        aria-label="Filter players" autocomplete="off" />
 
-<div class="table-responsive">
+<div class="table-wrap">
     <table class="table table-sm stat-table" id="player-table">
         <thead>
             <tr>
@@ -20,7 +20,12 @@
             @foreach (var p in Model.Players)
             {
                 <tr>
-                    <td><a asp-action="Show" asp-route-id="@p.Character.Id">@p.Character.Name</a></td>
+                    <td>
+                        <span class="who">
+                            <partial name="_Portrait" model='new Portrait(p.Character.Name, Size: "xs")' />
+                            <a asp-action="Show" asp-route-id="@p.Character.Id">@p.Character.Name</a>
+                        </span>
+                    </td>
                     <td class="text-start">@(p.CurrentTeam ?? "")</td>
                     <td>@p.Seasons</td>
                     <td>@(p.Career.Games == 0 ? Format.None : p.Career.Games)</td>

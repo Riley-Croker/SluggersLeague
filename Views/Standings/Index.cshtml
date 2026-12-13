@@ -1,7 +1,7 @@
 @model StandingsPage
 @{ ViewData["Title"] = $"Standings · Season {Model.Season.Number}"; }
 
-<h1 class="h3">Standings</h1>
+<h1>Standings</h1>
 <partial name="_SeasonPicker" model="Model" />
 
 @if (Model.Rows.Sum(r => r.GamesPlayed) == 0 && Model.Season.Number == 1)

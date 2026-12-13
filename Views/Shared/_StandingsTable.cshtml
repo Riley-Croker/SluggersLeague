@@ -8,9 +8,9 @@ else
     <div class="row g-3">
         @foreach (var division in Model.GroupBy(r => r.Team.Division))
         {
-            <div class="col-lg-6">
-                <h3 class="h6">@(division.Key is null ? "League" : $"{division.Key} Division")</h3>
-                <div class="table-responsive">
+            <div class="col-lg-6 division-@(division.Key?.ToString().ToLowerInvariant() ?? "none")">
+                <div class="division-title">@(division.Key is null ? "League" : $"{division.Key} Division")</div>
+                <div class="table-wrap">
                     <table class="table table-sm stat-table standings">
                         <thead>
                             <tr>
@@ -25,8 +25,15 @@ else
                             {
                                 <tr>
                                     <td>
-                                        <a asp-controller="Teams" asp-action="Show" asp-route-id="@r.Team.Id">@r.Team.Name</a>
-                                        <span class="text-muted small d-none d-sm-inline">@r.Team.Owner?.Name</span>
+                                        <span class="who">
+                                            @if (r.Team.PlayoffSeed is { } seed)
+                                            {
+                                                <span class="seed" title="Playoff seed">@seed</span>
+                                            }
+                                            <partial name="_TeamBadge" model='new TeamBadge(r.Team, "xs")' />
+                                            <a asp-controller="Teams" asp-action="Show" asp-route-id="@r.Team.Id">@r.Team.Name</a>
+                                            <span class="text-muted small d-none d-sm-inline">@r.Team.Owner?.Name</span>
+                                        </span>
                                     </td>
                                     <td>@r.Wins</td><td>@r.Losses</td><td>@Format.Pct(r.Pct)</td>
                                     <td>@Format.GamesBehind(r.GamesBehind)</td>
@@ -40,7 +47,7 @@ else
             </div>
         }
     </div>
-    <p class="small text-muted">
+    <p class="small text-muted mt-2">
         Teams with the same record are listed in playoff-seed order for now; the league hasn't
         picked an official tiebreaker yet.
     </p>

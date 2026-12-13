@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SluggersLeague.Art;
 using SluggersLeague.Data;
 using SluggersLeague.Health;
 using SluggersLeague.Import;
@@ -45,6 +46,8 @@ builder.Services.AddDbContext<SluggersDbContext>(options =>
         .UseSnakeCaseNamingConvention());
 
 builder.Services.AddScoped<LeagueService>();
+builder.Services.AddSingleton<ArtService>();
+builder.Services.AddScoped<TeamBadges>();
 
 builder.Services.AddHealthChecks()
     .AddCheck<DatabaseHealthCheck>("database");
@@ -68,6 +71,10 @@ if (!app.Environment.IsDevelopment())
     // No UseHttpsRedirection/UseHsts here: Caddy terminates HTTPS in front of the app
     // and already redirects http -> https. Forwarded headers are set up in Phase 7.
 }
+
+// Character and stadium pictures dropped into wwwroot/img after a build aren't in
+// MapStaticAssets' build-time list, so plain static files serve those.
+app.UseStaticFiles();
 
 app.UseRouting();
 

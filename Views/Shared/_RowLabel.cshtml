@@ -1,13 +1,19 @@
 @model StatTableRow
-@if (Model.Href is not null)
-{
-    <a href="@Model.Href">@Model.Label</a>
-}
-else
-{
-    @Model.Label
-}
-@if (Model.Note is not null)
-{
-    <span class="text-muted small ms-1">@Model.Note</span>
-}
+<span class="who">
+    @if (Model.Portrait is not null)
+    {
+        <partial name="_Portrait" model='new Portrait(Model.Portrait, Size: "xs")' />
+    }
+    @if (Model.Href is not null)
+    {
+        <a href="@Model.Href">@Model.Label</a>
+    }
+    else
+    {
+        <span>@Model.Label</span>
+    }
+    @if (Model.Note is not null)
+    {
+        <span class="text-muted small">@Model.Note</span>
+    }
+</span>

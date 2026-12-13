@@ -16,6 +16,8 @@ public sealed class HomePage : SeasonPage
 {
     public required IReadOnlyList<StandingRow> Standings { get; init; }
     public required IReadOnlyList<Game> LatestGames { get; init; }
+    /// <summary>The headline characters across the top of the home page.</summary>
+    public required IReadOnlyList<Character> Cast { get; init; }
     public required IReadOnlyList<(StatCategory Category, List<Leaderboard.Entry> Entries)> Leaders { get; init; }
 }
 
@@ -102,4 +104,5 @@ public sealed record StatTable(IReadOnlyList<StatTableRow> Rows, bool IsGameLine
 }
 
 public sealed record StatTableRow(
-    string Label, string? Href, string? Note, StatTotals Totals, int InningsPerGame = 7, bool IsTotal = false);
+    string Label, string? Href, string? Note, StatTotals Totals, int InningsPerGame = 7, bool IsTotal = false,
+    string? Portrait = null);

@@ -1,7 +1,7 @@
 @model SchedulePage
 @{ ViewData["Title"] = $"Schedule · Season {Model.Season.Number}"; }
 
-<h1 class="h3">Schedule &amp; results</h1>
+<h1>Schedule &amp; results</h1>
 <partial name="_SeasonPicker" model="Model" />
 
 @if (Model.Games.Count == 0)

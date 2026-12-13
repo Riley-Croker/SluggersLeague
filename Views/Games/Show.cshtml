@@ -1,55 +1,61 @@
 @model GamePage
+@inject ArtService Art
 @{
     var g = Model.Game;
     ViewData["Title"] = $"{g.AwayTeam.Name} @ {g.HomeTeam.Name}";
+    var fieldArt = g.Field is null ? null : Art.Find(ArtKind.Field, g.Field.Name);
 
     StatTable Table(BoxSide side)
     {
         var rows = side.Lines.Select(l => new StatTableRow(
             l.Character.Name, Url.Action("Show", "Players", new { id = l.CharacterId }), l.Position,
-            StatTotals.Of([l]), g.Season.InningsPerGame)).ToList();
+            StatTotals.Of([l]), g.Season.InningsPerGame, Portrait: l.Character.Name)).ToList();
         rows.Add(new StatTableRow("Totals", null, null, side.Totals, g.Season.InningsPerGame, IsTotal: true));
         return new StatTable(rows, IsGameLine: true, FirstColumn: side.Team.Name);
     }
 }
 
-<p class="small text-muted mb-1">
-    <a asp-controller="Schedule" asp-action="Index" asp-route-season="@g.Season.Number">Season @g.Season.Number</a> ·
-    @(g.Week is { } w ? $"Week {w}" : $"{g.PlayoffRound} game {g.SeriesGameNumber}")
-</p>
-
-<div class="scoreboard card mb-3">
-    <div class="card-body">
-        @foreach (var side in new[] { Model.Away, Model.Home })
-        {
-            var won = side.Score > (side == Model.Away ? Model.Home.Score : Model.Away.Score);
-            <div class="d-flex justify-content-between align-items-baseline @(won ? "fw-bold" : null)">
-                <span class="fs-5">
-                    <a asp-controller="Teams" asp-action="Show" asp-route-id="@side.Team.Id">@side.Team.Name</a>
-                    <span class="small text-muted fw-normal">@side.Team.Owner?.Name</span>
-                </span>
-                <span class="fs-4 num">@side.Score</span>
-            </div>
-        }
-        <div class="small text-muted mt-1">
-            @g.Field?.Name
-            @if (g.TimeOfDay is not null) { <text>· @g.TimeOfDay</text> }
+<div class="stadium">
+    @if (fieldArt is not null) { <img src="@Url.Content(fieldArt)" alt="" /> }
+    @if (g.Field is not null) { <span class="stadium-name">@g.Field.Name</span> }
+    <div class="stadium-body">
+        <div class="meta small mb-2">
+            <a class="text-white" asp-controller="Schedule" asp-action="Index" asp-route-season="@g.Season.Number">Season @g.Season.Number</a> ·
+            @(g.Week is { } w ? $"Week {w}" : $"{g.PlayoffRound} game {g.SeriesGameNumber}")
+            @if (g.TimeOfDay is not null) { <text>· @g.TimeOfDay game</text> }
             @if (g.PlayedAt is { } at) { <text>· @at.ToString("ddd d MMM yyyy")</text> }
+        </div>
+        <div class="scoreboard">
+            @foreach (var side in new[] { Model.Away, Model.Home })
+            {
+                var other = side == Model.Away ? Model.Home : Model.Away;
+                var result = side.Score is null ? null : side.Score > other.Score ? "winner" : "loser";
+                <div class="scoreboard-row @result">
+                    <partial name="_TeamBadge" model='new TeamBadge(side.Team, "sm")' />
+                    <span>
+                        <a asp-controller="Teams" asp-action="Show" asp-route-id="@side.Team.Id">@side.Team.Name</a>
+                        <span class="owner d-block">@side.Team.Owner?.Name@(side == Model.Home ? " · home" : "")</span>
+                    </span>
+                    <span class="scoreboard-score">@(side.Score?.ToString() ?? "–")</span>
+                </div>
+            }
         </div>
     </div>
 </div>
 
-@foreach (var side in new[] { Model.Away, Model.Home })
-{
-    <section class="mb-4">
-        <h2 class="h5">@side.Team.Name</h2>
-        <partial name="_StatTables" model="Table(side)" />
-        @if (side.UncreditedRuns > 0)
-        {
-            <p class="small text-muted">
-                @side.UncreditedRuns run@(side.UncreditedRuns == 1 ? "" : "s") scored without being credited
-                to a player in the box score.
-            </p>
-        }
-    </section>
-}
+<div class="row g-4">
+    @foreach (var side in new[] { Model.Away, Model.Home })
+    {
+        <section class="col-xl-6">
+            <h2>@side.Team.Name</h2>
+            <partial name="_StatTables" model="Table(side)" />
+            @if (side.UncreditedRuns > 0)
+            {
+                <p class="small text-muted">
+                    @side.UncreditedRuns run@(side.UncreditedRuns == 1 ? "" : "s") scored without being credited
+                    to a player in the box score.
+                </p>
+            }
+        </section>
+    }
+</div>

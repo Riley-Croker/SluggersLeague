@@ -60,6 +60,13 @@ public class LeagueService(SluggersDbContext db)
                ?? await db.Seasons.AsNoTracking().OrderByDescending(s => s.Number).FirstOrDefaultAsync(ct);
     }
 
+    /// <summary>The named characters, in the order given (unknown names are skipped).</summary>
+    public async Task<List<Character>> CharactersAsync(IReadOnlyList<string> names, CancellationToken ct = default)
+    {
+        var found = await db.Characters.AsNoTracking().Where(c => names.Contains(c.Name)).ToListAsync(ct);
+        return names.Select(n => found.FirstOrDefault(c => c.Name == n)).OfType<Character>().ToList();
+    }
+
     public Task<List<Game>> GamesAsync(int seasonId, CancellationToken ct = default) =>
         db.Games.AsNoTracking()
             .Include(g => g.HomeTeam).Include(g => g.AwayTeam).Include(g => g.Field)

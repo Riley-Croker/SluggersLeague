@@ -69,7 +69,7 @@ public class TeamsController(SluggersDbContext db, LeagueService league) : Contr
 
         var playerRows = lines.GroupBy(l => l.CharacterId)
             .Select(g => new StatTableRow(g.First().Character.Name, Url.Action("Show", "Players", new { id = g.Key }),
-                null, StatTotals.Of(g), season.InningsPerGame))
+                null, StatTotals.Of(g), season.InningsPerGame, Portrait: g.First().Character.Name))
             .OrderBy(r => r.Label).ToList();
         playerRows.Add(new StatTableRow("Team total", null, null, StatTotals.Of(lines), season.InningsPerGame, IsTotal: true));
 

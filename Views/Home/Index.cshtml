@@ -1,16 +1,38 @@
-﻿@model HomePage
+@model HomePage
+@inject ArtService Art
 @{
     ViewData["Title"] = $"Season {Model.Season.Number}";
     var latest = Model.LatestGames.FirstOrDefault();
 }
 
-<div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2">
-    <h1 class="h3">Season @Model.Season.Number</h1>
-    <partial name="_SeasonPicker" model="Model" />
-</div>
+<section class="hero">
+    <div class="d-flex flex-wrap align-items-start justify-content-between gap-2">
+        <div>
+            <div class="eyebrow">Mario Super Sluggers draft league</div>
+            <h1>Season @Model.Season.Number</h1>
+        </div>
+        <partial name="_SeasonPicker" model="Model" />
+    </div>
+    <div class="hero-cast" aria-label="Featured characters">
+        @foreach (var c in Model.Cast)
+        {
+            <a class="cast-card" asp-controller="Players" asp-action="Show" asp-route-id="@c.Id">
+                @if (Art.FindFullArt(c.Name) is { } fullArt)
+                {
+                    <img src="@Url.Content(fullArt)" alt="" loading="lazy" />
+                }
+                else
+                {
+                    <partial name="_Portrait" model='new Portrait(c.Name, Size: "lg")' />
+                }
+                <span>@c.Name</span>
+            </a>
+        }
+    </div>
+</section>
 
 <section class="mb-4">
-    <h2 class="h5"><a asp-controller="Standings" asp-action="Index" asp-route-season="@Model.Season.Number">Standings</a></h2>
+    <h2><a asp-controller="Standings" asp-action="Index" asp-route-season="@Model.Season.Number">Standings</a></h2>
     @if (Model.Standings.Sum(r => r.GamesPlayed) == 0 && Model.Season.Number == 1)
     {
         <p class="text-muted">Season 1 was cut short, and only season totals were kept, so there are no standings.</p>
@@ -24,17 +46,14 @@
 @if (latest is not null)
 {
     <section class="mb-4">
-        <h2 class="h5">
-            Latest results ·
-            @(latest.Week is { } w ? $"Week {w}" : latest.PlayoffRound.ToString())
-        </h2>
+        <h2>Latest results · @(latest.Week is { } w ? $"Week {w}" : latest.PlayoffRound.ToString())</h2>
         <partial name="_GameList" model="Model.LatestGames" />
-        <a asp-controller="Schedule" asp-action="Index" asp-route-season="@Model.Season.Number">Full schedule</a>
+        <a asp-controller="Schedule" asp-action="Index" asp-route-season="@Model.Season.Number">Full schedule ›</a>
     </section>
 }
 
 <section class="mb-4">
-    <h2 class="h5"><a asp-controller="Leaders" asp-action="Index" asp-route-season="@Model.Season.Number">Leaders</a></h2>
+    <h2><a asp-controller="Leaders" asp-action="Index" asp-route-season="@Model.Season.Number">Leaders</a></h2>
     <div class="row g-3">
         @foreach (var board in Model.Leaders)
         {

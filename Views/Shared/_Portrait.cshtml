@@ -1,0 +1,15 @@
+@model Portrait
+@inject SluggersLeague.Art.ArtService Art
+@{
+    var src = Art.Find(Model.Kind, Model.Name);
+}
+@if (src is not null)
+{
+    <img class="portrait portrait-@Model.Size" src="@Url.Content(src)" alt="@Model.Name" loading="lazy" />
+}
+else
+{
+    @* No picture yet: initials on the character's colour. Decorative, so hidden from screen readers. *@
+    <span class="portrait portrait-@Model.Size portrait-placeholder" aria-hidden="true"
+          style="--portrait-color: @ArtService.PlaceholderColor(Model.Name)">@ArtService.Initials(Model.Name)</span>
+}

@@ -43,6 +43,8 @@ public class HomeController(LeagueService league) : SeasonControllerBase(league)
             Standings = await League.StandingsAsync(s, ct),
             LatestGames = latest,
             Leaders = leaders,
+            Cast = await League.CharactersAsync(
+                ["Mario", "Luigi", "Peach", "Bowser", "Donkey Kong", "Yoshi", "Wario", "Daisy", "Waluigi"], ct),
         });
     }
 

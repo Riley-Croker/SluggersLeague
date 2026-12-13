@@ -1,7 +1,7 @@
 @model LeadersPage
 @{ ViewData["Title"] = $"Leaders · Season {Model.Season.Number}"; }
 
-<h1 class="h3">Leaders</h1>
+<h1>Leaders</h1>
 <partial name="_SeasonPicker" model="Model" />
 <p class="small text-muted">
     @Model.Qualifiers.Describe Traded characters count their whole season.
@@ -14,7 +14,7 @@
 
 @foreach (var (group, boards) in Model.Groups)
 {
-    <h2 class="h5 mt-4">@group</h2>
+    <h2 class="mt-4">@group</h2>
     <div class="row g-3">
         @foreach (var board in boards)
         {
