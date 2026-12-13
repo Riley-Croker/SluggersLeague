@@ -5,7 +5,7 @@
 }
 @if (src is not null)
 {
-    <img class="portrait portrait-@Model.Size" src="@Url.Content(src)" alt="@Model.Name" loading="lazy" />
+    <img class="portrait portrait-@Model.Size" src="@Url.Content(src)" asp-append-version="true" alt="@Model.Name" loading="lazy" />
 }
 else
 {

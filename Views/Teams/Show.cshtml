@@ -7,7 +7,7 @@
 }
 
 <div class="stadium">
-    @if (fieldArt is not null) { <img src="@Url.Content(fieldArt)" alt="" /> }
+    @if (fieldArt is not null) { <img src="@Url.Content(fieldArt)" asp-append-version="true" alt="" /> }
     @if (t.HomeField is not null) { <span class="stadium-name">Home: @t.HomeField.Name</span> }
     <div class="stadium-body d-flex align-items-end gap-3">
         <partial name="_TeamBadge" model='new TeamBadge(t, "lg")' />

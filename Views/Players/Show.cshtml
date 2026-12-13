@@ -9,7 +9,7 @@
 <div class="player-head panel">
     @if (Art.FindFullArt(c.Name) is { } fullArt)
     {
-        <img class="player-art" src="@Url.Content(fullArt)" alt="@c.Name" />
+        <img class="player-art" src="@Url.Content(fullArt)" asp-append-version="true" alt="@c.Name" />
     }
     else
     {

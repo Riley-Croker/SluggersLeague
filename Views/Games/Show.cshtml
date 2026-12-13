@@ -16,7 +16,7 @@
 }
 
 <div class="stadium">
-    @if (fieldArt is not null) { <img src="@Url.Content(fieldArt)" alt="" /> }
+    @if (fieldArt is not null) { <img src="@Url.Content(fieldArt)" asp-append-version="true" alt="" /> }
     @if (g.Field is not null) { <span class="stadium-name">@g.Field.Name</span> }
     <div class="stadium-body">
         <div class="meta small mb-2">

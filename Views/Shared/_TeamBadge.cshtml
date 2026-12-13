@@ -6,7 +6,7 @@
 }
 @if (src is not null)
 {
-    <img class="portrait team-badge portrait-@Model.Size" src="@Url.Content(src)" alt="" loading="lazy"
+    <img class="portrait team-badge portrait-@Model.Size" src="@Url.Content(src)" asp-append-version="true" alt="" loading="lazy"
          style="--team-color: @color" title="@(face is null ? Model.Team.Name : $"{Model.Team.Name} · {face}")" />
 }
 else

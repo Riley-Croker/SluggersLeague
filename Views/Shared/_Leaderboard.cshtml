@@ -14,7 +14,7 @@
         <div class="leader-spot">
             @if (Art.FindFullArt(top.Player.Name) is { } fullArt)
             {
-                <img class="leader-art" src="@Url.Content(fullArt)" alt="" loading="lazy" />
+                <img class="leader-art" src="@Url.Content(fullArt)" asp-append-version="true" alt="" loading="lazy" />
             }
             else
             {

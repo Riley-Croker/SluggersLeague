@@ -19,7 +19,7 @@
             <a class="cast-card" asp-controller="Players" asp-action="Show" asp-route-id="@c.Id">
                 @if (Art.FindFullArt(c.Name) is { } fullArt)
                 {
-                    <img src="@Url.Content(fullArt)" alt="" loading="lazy" />
+                    <img src="@Url.Content(fullArt)" asp-append-version="true" alt="" loading="lazy" />
                 }
                 else
                 {
