@@ -28,7 +28,9 @@ Every full-size render is a see-through PNG at most 400px, so it sits on the dar
   main colour swapped: Yoshis from Yoshi, Kritters from Kritter, Toads from Toad (spots), Shy
   Guys from Shy Guy (robe), Red Koopa from Green Koopa, Green Parakoopa from Red Parakoopa,
   Magikoopas from Blue Magikoopa, Piantas from Blue Pianta, Nokis from Noki, Dry Bones colours
-  from Dry Bones, and Boomerang/Fire Bro from Hammer Bro (shell).
+  from Dry Bones.
+- Boomerang Bro and Fire Bro use their own Mario Kart Tour artwork (`MKT Artwork
+  BoomerangBro.png`, `MKT Artwork FireBro.png`): a recoloured Hammer Bro would hold a hammer.
 
 To replace one, drop in a see-through PNG with the same name.
 
