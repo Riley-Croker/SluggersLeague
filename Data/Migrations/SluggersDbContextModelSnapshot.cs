@@ -1284,6 +1284,10 @@ namespace SluggersLeague.Data.Migrations
                         .HasColumnType("int")
                         .HasColumnName("owner_id");
 
+                    b.Property<int?>("PlayoffSeed")
+                        .HasColumnType("int")
+                        .HasColumnName("playoff_seed");
+
                     b.Property<int>("SeasonId")
                         .HasColumnType("int")
                         .HasColumnName("season_id");
@@ -1301,7 +1305,10 @@ namespace SluggersLeague.Data.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_teams_season_id_name");
 
-                    b.ToTable("teams", (string)null);
+                    b.ToTable("teams", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_teams_playoff_seed", "playoff_seed >= 1");
+                        });
                 });
 
             modelBuilder.Entity("SluggersLeague.Data.Entities.CharacterAlias", b =>

@@ -1,0 +1,17 @@
+@model SeasonPage
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+}
+<nav aria-label="Season" class="season-picker mb-3">
+    <ul class="nav nav-pills nav-sm">
+        @foreach (var s in Model.Seasons)
+        {
+            <li class="nav-item">
+                <a class="nav-link py-1 px-2 @(s.Id == Model.Season.Id ? "active" : null)"
+                   aria-current="@(s.Id == Model.Season.Id ? "page" : null)"
+                   asp-controller="@controller" asp-action="@action" asp-route-season="@s.Number">Season @s.Number</a>
+            </li>
+        }
+    </ul>
+</nav>

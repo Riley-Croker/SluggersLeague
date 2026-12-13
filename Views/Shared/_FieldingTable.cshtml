@@ -1,0 +1,23 @@
+@model StatTable
+<div class="table-responsive">
+    <table class="table table-sm stat-table">
+        <thead>
+            <tr>
+                <th>@Model.FirstColumn</th>
+                <th title="Double plays turned">DP</th><th title="Triple plays">TP</th><th title="Errors">E</th>
+                <th title="Buddy jumps">Buddy</th><th title="Assists">A</th><th title="Item errors">Item E</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var r in Model.Rows.Where(r => r.Totals.HasFielding))
+            {
+                var t = r.Totals;
+                <tr class="@(r.IsTotal ? "total-row" : null)">
+                    <td><partial name="_RowLabel" model="r" /></td>
+                    <td>@t.DoublePlays</td><td>@t.TriplePlays</td><td>@t.Errors</td>
+                    <td>@t.BuddyJumps</td><td>@t.Assists</td><td>@t.ItemErrors</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

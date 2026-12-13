@@ -1,0 +1,22 @@
+@model SchedulePage
+@{ ViewData["Title"] = $"Schedule · Season {Model.Season.Number}"; }
+
+<h1 class="h3">Schedule &amp; results</h1>
+<partial name="_SeasonPicker" model="Model" />
+
+@if (Model.Games.Count == 0)
+{
+    <p class="text-muted">
+        @(Model.Season.Number == 1
+            ? "Season 1 was cut short, and only season totals were kept, so there are no games."
+            : "No games scheduled yet.")
+    </p>
+}
+
+@foreach (var group in Model.Games.GroupBy(g => (g.Stage, g.Week, g.PlayoffRound)))
+{
+    <h2 class="h6 mt-3">
+        @(group.Key.Stage == GameStage.Playoffs ? $"Playoffs · {group.Key.PlayoffRound}" : $"Week {group.Key.Week}")
+    </h2>
+    <partial name="_GameList" model="group" />
+}

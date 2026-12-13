@@ -1,0 +1,14 @@
+@model StandingsPage
+@{ ViewData["Title"] = $"Standings · Season {Model.Season.Number}"; }
+
+<h1 class="h3">Standings</h1>
+<partial name="_SeasonPicker" model="Model" />
+
+@if (Model.Rows.Sum(r => r.GamesPlayed) == 0 && Model.Season.Number == 1)
+{
+    <p class="text-muted">Season 1 was cut short, and only season totals were kept, so there are no standings.</p>
+}
+else
+{
+    <partial name="_StandingsTable" model="Model.Rows" />
+}

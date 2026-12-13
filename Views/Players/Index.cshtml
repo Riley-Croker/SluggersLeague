@@ -1,0 +1,48 @@
+@model PlayersPage
+@{ ViewData["Title"] = "Players"; }
+
+<h1 class="h3">Players</h1>
+<p class="text-muted small">Every character who has played in the league. Career totals across all seasons.</p>
+
+<input id="player-filter" class="form-control mb-3" type="search" placeholder="Filter by name or team"
+       aria-label="Filter players" autocomplete="off" />
+
+<div class="table-responsive">
+    <table class="table table-sm stat-table" id="player-table">
+        <thead>
+            <tr>
+                <th>Character</th><th class="text-start">Team now</th><th>Seasons</th>
+                <th title="Games">G</th><th title="Batting average">AVG</th><th title="Home runs">HR</th>
+                <th title="RBI">RBI</th><th title="Innings pitched">IP</th><th title="Earned run average (per 7)">ERA</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var p in Model.Players)
+            {
+                <tr>
+                    <td><a asp-action="Show" asp-route-id="@p.Character.Id">@p.Character.Name</a></td>
+                    <td class="text-start">@(p.CurrentTeam ?? "")</td>
+                    <td>@p.Seasons</td>
+                    <td>@(p.Career.Games == 0 ? Format.None : p.Career.Games)</td>
+                    <td>@Format.Rate(p.Career.Average)</td>
+                    <td>@p.Career.HomeRuns</td>
+                    <td>@p.Career.RunsBattedIn</td>
+                    <td>@(p.Career.OutsPitched == 0 ? Format.None : Format.Innings(p.Career.OutsPitched))</td>
+                    <td>@Format.Decimal2(p.Career.Era(7))</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@section Scripts {
+    <script>
+        // Hide rows that don't match what's typed. Plain DOM; no library needed.
+        document.getElementById('player-filter').addEventListener('input', e => {
+            const q = e.target.value.trim().toLowerCase();
+            for (const row of document.querySelectorAll('#player-table tbody tr')) {
+                row.hidden = q !== '' && !row.textContent.toLowerCase().includes(q);
+            }
+        });
+    </script>
+}

@@ -1,20 +1,44 @@
-﻿@model HomeViewModel
+﻿@model HomePage
 @{
-    ViewData["Title"] = "Home";
+    ViewData["Title"] = $"Season {Model.Season.Number}";
+    var latest = Model.LatestGames.FirstOrDefault();
 }
 
-<div class="text-center">
-    <h1 class="display-4">Sluggers League</h1>
-    <p class="lead">Season 3 is coming. Standings, box scores and stats will live here.</p>
+<div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2">
+    <h1 class="h3">Season @Model.Season.Number</h1>
+    <partial name="_SeasonPicker" model="Model" />
+</div>
 
-    @if (Model.DatabaseVersion is not null)
+<section class="mb-4">
+    <h2 class="h5"><a asp-controller="Standings" asp-action="Index" asp-route-season="@Model.Season.Number">Standings</a></h2>
+    @if (Model.Standings.Sum(r => r.GamesPlayed) == 0 && Model.Season.Number == 1)
     {
-        <p class="text-success" id="db-status">Connected to the database (@Model.DatabaseVersion)</p>
+        <p class="text-muted">Season 1 was cut short, and only season totals were kept, so there are no standings.</p>
     }
     else
     {
-        <p class="text-danger" id="db-status">Database not reachable. Check the logs.</p>
+        <partial name="_StandingsTable" model="Model.Standings" />
     }
+</section>
 
-    <p><a asp-controller="Home" asp-action="Privacy" id="privacy-link">Privacy</a></p>
-</div>
+@if (latest is not null)
+{
+    <section class="mb-4">
+        <h2 class="h5">
+            Latest results ·
+            @(latest.Week is { } w ? $"Week {w}" : latest.PlayoffRound.ToString())
+        </h2>
+        <partial name="_GameList" model="Model.LatestGames" />
+        <a asp-controller="Schedule" asp-action="Index" asp-route-season="@Model.Season.Number">Full schedule</a>
+    </section>
+}
+
+<section class="mb-4">
+    <h2 class="h5"><a asp-controller="Leaders" asp-action="Index" asp-route-season="@Model.Season.Number">Leaders</a></h2>
+    <div class="row g-3">
+        @foreach (var board in Model.Leaders)
+        {
+            <div class="col-md-4"><partial name="_Leaderboard" model="board" /></div>
+        }
+    </div>
+</section>

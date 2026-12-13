@@ -1,0 +1,13 @@
+@model StatTableRow
+@if (Model.Href is not null)
+{
+    <a href="@Model.Href">@Model.Label</a>
+}
+else
+{
+    @Model.Label
+}
+@if (Model.Note is not null)
+{
+    <span class="text-muted small ms-1">@Model.Note</span>
+}

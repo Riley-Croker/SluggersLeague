@@ -1,0 +1,52 @@
+@model StatTable
+@{ var game = Model.IsGameLine; }
+<div class="table-responsive">
+    <table class="table table-sm stat-table">
+        <thead>
+            <tr>
+                <th>@Model.FirstColumn</th>
+                @if (game)
+                {
+                    <th title="Decision">Dec</th>
+                }
+                else
+                {
+                    <th title="Games pitched">G</th><th title="Wins">W</th><th title="Losses">L</th>
+                }
+                <th title="Innings pitched (61.2 = 61 innings and 2 outs)">IP</th>
+                <th title="Earned runs">ER</th><th title="Walks and hits allowed">WHA</th><th title="Strikeouts">K</th>
+                @if (!game)
+                {
+                    <th title="Earned runs per 7 innings">ERA</th>
+                    <th title="Walks and hits per inning">WHIP</th>
+                    <th title="Strikeouts per 7 innings">K/7</th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var r in Model.Rows.Where(r => r.Totals.HasPitching))
+            {
+                var t = r.Totals;
+                <tr class="@(r.IsTotal ? "total-row" : null)">
+                    <td><partial name="_RowLabel" model="r" /></td>
+                    @if (game)
+                    {
+                        <td>@(t.Wins > 0 ? "W" : t.Losses > 0 ? "L" : "")</td>
+                    }
+                    else
+                    {
+                        <td>@(t.GamesPitched == 0 ? Format.None : t.GamesPitched)</td><td>@t.Wins</td><td>@t.Losses</td>
+                    }
+                    <td>@Format.Innings(t.OutsPitched)</td>
+                    <td>@t.EarnedRuns</td><td>@t.WalksHitsAllowed</td><td>@t.PitchingStrikeouts</td>
+                    @if (!game)
+                    {
+                        <td>@Format.Decimal2(t.Era(r.InningsPerGame))</td>
+                        <td>@Format.Decimal2(t.Whip)</td>
+                        <td>@Format.Decimal2(t.StrikeoutsPerGame(r.InningsPerGame))</td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

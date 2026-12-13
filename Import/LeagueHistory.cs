@@ -9,7 +9,7 @@ namespace SluggersLeague.Import;
 /// </summary>
 public static class LeagueHistory
 {
-    public record TeamInfo(string Name, string Owner, Division? Division, string? HomeField);
+    public record TeamInfo(string Name, string Owner, Division? Division, string? HomeField, int? PlayoffSeed = null);
 
     public record Trade(DateOnly Date, int Week, (string Character, string From, string To)[] Moves);
 
@@ -26,15 +26,18 @@ public static class LeagueHistory
         new("Fireballs", "Brett", null, null),
     ];
 
-    /// <summary>Season 2, from the Standings and Current Rosters tabs.</summary>
+    /// <summary>
+    /// Season 2, from the Standings and Current Rosters tabs. Seeds are from the playoff
+    /// bracket on the Schedule Results tab (the Left division finished in a 3-way 5–5 tie).
+    /// </summary>
     public static readonly TeamInfo[] Season2Teams =
     [
-        new("Rookies", "Brett", Division.Left, "Wario City"),
-        new("Fireballs", "Jack", Division.Left, "Peach Ice Garden"),
-        new("Smarts", "Caleb", Division.Left, "Yoshi Park"),
-        new("Muscles", "Bear", Division.Right, "Daisy Cruiser"),
-        new("Monsters", "Beau", Division.Right, "Mario Stadium"),
-        new("Monkeys", "Riley", Division.Right, "DK Jungle"),
+        new("Fireballs", "Jack", Division.Left, "Peach Ice Garden", 1),
+        new("Rookies", "Brett", Division.Left, "Wario City", 2),
+        new("Smarts", "Caleb", Division.Left, "Yoshi Park", 3),
+        new("Monkeys", "Riley", Division.Right, "DK Jungle", 1),
+        new("Muscles", "Bear", Division.Right, "Daisy Cruiser", 2),
+        new("Monsters", "Beau", Division.Right, "Mario Stadium", 3),
     ];
 
     /// <summary>

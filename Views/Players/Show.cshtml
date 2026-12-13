@@ -1,0 +1,82 @@
+@model PlayerPage
+@{
+    var c = Model.Character;
+    ViewData["Title"] = c.Name;
+}
+
+<p class="small mb-1"><a asp-action="Index">Players</a></p>
+<h1 class="h3 mb-1">@c.Name</h1>
+<p class="text-muted">
+    @if (Model.CurrentTeam is not null)
+    {
+        <text>Plays for </text><a asp-controller="Teams" asp-action="Show" asp-route-id="@Model.CurrentTeam.Id">@Model.CurrentTeam.Name</a>
+    }
+    else
+    {
+        <text>Not on a roster</text>
+    }
+    @if (c.Speed is not null) { <text>· Speed @c.Speed</text> }
+</p>
+
+@if (Model.Seasons.Rows.Count == 0)
+{
+    <p class="text-muted">Hasn't played in the league yet.</p>
+}
+else
+{
+    <section>
+        <h2 class="h5">By season</h2>
+        <partial name="_StatTables" model="Model.Seasons" />
+        @if (Model.Seasons.Rows.Any(r => r.Label == "Season 1"))
+        {
+            <p class="small text-muted">
+                Season 1 kept only season totals, without games, doubles, triples, runs, walks, walks and
+                hits allowed, pitching strikeouts, wins or losses: those show as 0 (and its WHIP and K/7 mean nothing).
+            </p>
+        }
+    </section>
+}
+
+@if (Model.GameLog.Count > 0)
+{
+    <section class="mt-4">
+        <h2 class="h5">Game log</h2>
+        <div class="table-responsive">
+            <table class="table table-sm stat-table">
+                <thead>
+                    <tr>
+                        <th>Game</th><th class="text-start">Result</th><th title="Position">Pos</th>
+                        <th title="Hits / at-bats">H/AB</th><th>HR</th><th>R</th><th>RBI</th><th>BB</th><th>SO</th>
+                        <th title="Innings pitched">IP</th><th title="Earned runs">ER</th><th title="Strikeouts">K</th>
+                        <th title="Decision">Dec</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var l in Model.GameLog)
+                    {
+                        var g = l.Game!;
+                        var isHome = g.HomeTeamId == l.TeamId;
+                        var opponent = isHome ? g.AwayTeam.Name : g.HomeTeam.Name;
+                        int? us = isHome ? g.HomeScore : g.AwayScore, them = isHome ? g.AwayScore : g.HomeScore;
+                        <tr>
+                            <td>
+                                <a asp-controller="Games" asp-action="Show" asp-route-id="@g.Id">
+                                    S@(l.Season.Number) @(g.Week is { } w ? $"W{w}" : g.PlayoffRound.ToString())
+                                </a>
+                                <span class="text-muted small">@(isHome ? "vs" : "@") @opponent</span>
+                            </td>
+                            <td class="text-start">@(us > them ? "W" : "L") @us–@them</td>
+                            <td>@l.Position</td>
+                            <td>@l.Hits/@l.AtBats</td><td>@l.HomeRuns</td><td>@l.Runs</td><td>@l.RunsBattedIn</td>
+                            <td>@l.Walks</td><td>@l.Strikeouts</td>
+                            <td>@(l.OutsPitched == 0 ? "" : Format.Innings(l.OutsPitched))</td>
+                            <td>@(l.OutsPitched == 0 ? "" : l.EarnedRuns)</td>
+                            <td>@(l.OutsPitched == 0 ? "" : l.PitchingStrikeouts)</td>
+                            <td>@(l.IsWinningPitcher ? "W" : l.IsLosingPitcher ? "L" : "")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}

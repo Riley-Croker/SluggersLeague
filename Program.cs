@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SluggersLeague.Data;
 using SluggersLeague.Health;
 using SluggersLeague.Import;
+using SluggersLeague.Stats;
 
 // "dotnet run -- import <file.xlsx>" runs the one-off season 1–2 importer and exits,
 // using the same configuration and database setup as the web app. Its arguments are
@@ -43,6 +44,8 @@ builder.Services.AddDbContext<SluggersDbContext>(options =>
         // could work locally and fail in production. All-lowercase names can't differ.
         .UseSnakeCaseNamingConvention());
 
+builder.Services.AddScoped<LeagueService>();
+
 builder.Services.AddHealthChecks()
     .AddCheck<DatabaseHealthCheck>("database");
 
@@ -61,7 +64,7 @@ app.UsePathBase(pathBase);
 
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Home/Error");
+    app.UseExceptionHandler("/error");
     // No UseHttpsRedirection/UseHsts here: Caddy terminates HTTPS in front of the app
     // and already redirects http -> https. Forwarded headers are set up in Phase 7.
 }

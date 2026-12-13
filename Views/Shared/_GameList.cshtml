@@ -1,0 +1,29 @@
+@model IEnumerable<Game>
+@* One line per game: Away score @ Home score, winner in bold, linking to the box score. *@
+<ul class="list-group game-list mb-3">
+    @foreach (var g in Model)
+    {
+        var played = g.HomeScore is not null;
+        var awayWon = played && g.AwayScore > g.HomeScore;
+        var homeWon = played && g.HomeScore > g.AwayScore;
+        <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
+            <span class="game-teams">
+                <span class="@(awayWon ? "fw-bold" : null)">@g.AwayTeam.Name @g.AwayScore</span>
+                <span class="text-muted">@@</span>
+                <span class="@(homeWon ? "fw-bold" : null)">@g.HomeTeam.Name @g.HomeScore</span>
+            </span>
+            <span class="text-muted small">
+                @if (g.Stage == GameStage.Playoffs)
+                {
+                    <text>@g.PlayoffRound game @g.SeriesGameNumber ·</text>
+                }
+                @(g.Field?.Name ?? "")
+                @if (g.TimeOfDay is not null) { <text>· @g.TimeOfDay</text> }
+            </span>
+            @if (played)
+            {
+                <a class="ms-auto small" asp-controller="Games" asp-action="Show" asp-route-id="@g.Id">Box score</a>
+            }
+        </li>
+    }
+</ul>

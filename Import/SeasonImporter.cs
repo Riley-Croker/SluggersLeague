@@ -166,6 +166,7 @@ public class SeasonImporter(SluggersDbContext db, TextWriter log)
                 OwnerId = owners.TryGetValue(t.Owner, out var o) ? o.Id
                     : throw new ImportException($"Owner '{t.Owner}' is not in the owners table"),
                 Division = t.Division,
+                PlayoffSeed = t.PlayoffSeed,
                 HomeFieldId = t.HomeField is null ? null
                     : fields.TryGetValue(t.HomeField, out var f) ? f.Id
                     : throw new ImportException($"Field '{t.HomeField}' is not in the fields table"),

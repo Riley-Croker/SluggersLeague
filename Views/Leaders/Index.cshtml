@@ -1,0 +1,24 @@
+@model LeadersPage
+@{ ViewData["Title"] = $"Leaders · Season {Model.Season.Number}"; }
+
+<h1 class="h3">Leaders</h1>
+<partial name="_SeasonPicker" model="Model" />
+<p class="small text-muted">
+    @Model.Qualifiers.Describe Traded characters count their whole season.
+    @if (Model.Season.Number == 1)
+    {
+        <text>Season 1 kept only season totals, so its games are estimated from innings pitched, and stats it
+            didn't record (doubles, runs, walks, strikeouts thrown, wins ...) have no leaders.</text>
+    }
+</p>
+
+@foreach (var (group, boards) in Model.Groups)
+{
+    <h2 class="h5 mt-4">@group</h2>
+    <div class="row g-3">
+        @foreach (var board in boards)
+        {
+            <div class="col-sm-6 col-lg-4"><partial name="_Leaderboard" model="board" /></div>
+        }
+    </div>
+}

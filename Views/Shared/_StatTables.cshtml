@@ -1,0 +1,17 @@
+@model StatTable
+@* Batting, pitching and fielding for the same rows, each shown only if anyone has some. *@
+@if (Model.AnyBatting || Model.IsGameLine)
+{
+    <h3 class="h6 mt-3">Batting</h3>
+    <partial name="_BattingTable" model="Model" />
+}
+@if (Model.AnyPitching)
+{
+    <h3 class="h6 mt-3">Pitching</h3>
+    <partial name="_PitchingTable" model="Model" />
+}
+@if (Model.AnyFielding)
+{
+    <h3 class="h6 mt-3">Fielding</h3>
+    <partial name="_FieldingTable" model="Model" />
+}

@@ -1,0 +1,93 @@
+@model TeamPage
+@{
+    var t = Model.Team;
+    ViewData["Title"] = $"{t.Name} · Season {t.Season.Number}";
+}
+
+<p class="small text-muted mb-1">
+    <a asp-controller="Standings" asp-action="Index" asp-route-season="@t.Season.Number">Season @t.Season.Number</a>
+    @foreach (var other in Model.SeasonTeams.Where(o => o.Id != t.Id))
+    {
+        <text>· </text><a asp-action="Show" asp-route-id="@other.Id">@other.Name</a>
+    }
+</p>
+<h1 class="h3 mb-1">@t.Name</h1>
+<p class="text-muted">
+    @if (t.Owner is not null) { <text>Owner: @t.Owner.Name</text> }
+    @if (t.Division is not null) { <text>· @t.Division Division</text> }
+    @if (t.HomeField is not null) { <text>· Home: @t.HomeField.Name</text> }
+    @if (Model.Standing is { GamesPlayed: > 0 } s)
+    {
+        <text>· <strong>@s.Wins–@s.Losses</strong></text>
+        @if (t.PlayoffSeed is not null) { <text>(#@t.PlayoffSeed seed)</text> }
+    }
+</p>
+
+<div class="row g-4">
+    <section class="col-md-5">
+        <h2 class="h5">Roster</h2>
+        @if (Model.Roster.Count == 0)
+        {
+            <p class="text-muted">No roster recorded.</p>
+        }
+        else
+        {
+            <table class="table table-sm">
+                <thead><tr><th>Pos</th><th>Character</th><th class="text-end">G</th></tr></thead>
+                <tbody>
+                    @foreach (var r in Model.Roster)
+                    {
+                        <tr>
+                            <td class="text-muted">@(r.Position ?? "Bench")</td>
+                            <td><a asp-controller="Players" asp-action="Show" asp-route-id="@r.Character.Id">@r.Character.Name</a></td>
+                            <td class="text-end num">@(r.Games == 0 ? Format.None : r.Games)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <p class="small text-muted">Position is where each character played most often for this team.</p>
+        }
+
+        @if (Model.Moves.Count > 0)
+        {
+            <h2 class="h5 mt-3">Transactions</h2>
+            <ul class="list-unstyled small">
+                @foreach (var trade in Model.Moves.GroupBy(m => (object?)m.TradeGroupId ?? m.Id))
+                {
+                    var first = trade.First();
+                    <li class="mb-2">
+                        <span class="text-muted">
+                            @(first.Date?.ToString("d MMM") ?? "")@(first.Week is { } w ? $" (week {w})" : "") ·
+                            @first.Type
+                        </span><br />
+                        @foreach (var m in trade)
+                        {
+                            <span class="d-block">
+                                <a asp-controller="Players" asp-action="Show" asp-route-id="@m.CharacterId">@m.Character.Name</a>
+                                @(m.FromTeam?.Name ?? "free agency") → @(m.ToTeam?.Name ?? "released")
+                            </span>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+
+    <section class="col-md-7">
+        <h2 class="h5">Results</h2>
+        @if (Model.Games.Count == 0)
+        {
+            <p class="text-muted">No games recorded.</p>
+        }
+        else
+        {
+            <partial name="_GameList" model="Model.Games" />
+        }
+    </section>
+</div>
+
+<section class="mt-3">
+    <h2 class="h5">Player stats</h2>
+    <p class="small text-muted">Only what each character did for the @t.Name.</p>
+    <partial name="_StatTables" model="Model.Players" />
+</section>

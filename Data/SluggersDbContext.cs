@@ -61,6 +61,7 @@ public class SluggersDbContext(DbContextOptions<SluggersDbContext> options) : Db
         {
             // One "Monsters" per season, but the name can recur in another season.
             e.HasIndex(t => new { t.SeasonId, t.Name }).IsUnique();
+            e.ToTable(t => t.HasCheckConstraint("ck_teams_playoff_seed", "playoff_seed >= 1"));
         });
 
         modelBuilder.Entity<Editor>(e =>

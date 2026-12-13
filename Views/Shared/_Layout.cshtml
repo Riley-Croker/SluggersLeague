@@ -20,12 +20,11 @@
                 </button>
                 <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
                     <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
+                        <li class="nav-item"><a class="nav-link text-dark" asp-controller="Standings" asp-action="Index">Standings</a></li>
+                        <li class="nav-item"><a class="nav-link text-dark" asp-controller="Schedule" asp-action="Index">Schedule</a></li>
+                        <li class="nav-item"><a class="nav-link text-dark" asp-controller="Leaders" asp-action="Index">Leaders</a></li>
+                        <li class="nav-item"><a class="nav-link text-dark" asp-controller="Players" asp-action="Index">Players</a></li>
+                        <li class="nav-item"><a class="nav-link text-dark" asp-controller="Records" asp-action="Index">Records</a></li>
                     </ul>
                 </div>
             </div>
@@ -39,7 +38,7 @@
 
     <footer class="border-top footer text-muted">
         <div class="container">
-            &copy; 2026 - Sluggers League - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+            Sluggers League · Mario Super Sluggers draft league
         </div>
     </footer>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>

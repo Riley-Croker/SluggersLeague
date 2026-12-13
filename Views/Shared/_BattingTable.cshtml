@@ -1,0 +1,38 @@
+@model StatTable
+@{ var game = Model.IsGameLine; }
+<div class="table-responsive">
+    <table class="table table-sm stat-table">
+        <thead>
+            <tr>
+                <th>@Model.FirstColumn</th>
+                @if (!game) { <th title="Games">G</th> }
+                <th title="At-bats">AB</th><th title="Hits">H</th><th title="Doubles">2B</th><th title="Triples">3B</th>
+                <th title="Home runs">HR</th><th title="Runs">R</th><th title="Runs batted in">RBI</th>
+                <th title="Walks">BB</th><th title="Strikeouts">SO</th><th title="Grounded into double play">GIDP</th>
+                @if (!game)
+                {
+                    <th title="Batting average">AVG</th><th title="On-base percentage">OBP</th>
+                    <th title="Slugging percentage">SLG</th><th title="On-base plus slugging">OPS</th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var r in Model.Rows.Where(r => r.Totals.HasBatting || r.IsTotal || game))
+            {
+                var t = r.Totals;
+                <tr class="@(r.IsTotal ? "total-row" : null)">
+                    <td><partial name="_RowLabel" model="r" /></td>
+                    @if (!game) { <td>@(t.Games == 0 ? Format.None : t.Games)</td> }
+                    <td>@t.AtBats</td><td>@t.Hits</td><td>@t.Doubles</td><td>@t.Triples</td>
+                    <td>@t.HomeRuns</td><td>@t.Runs</td><td>@t.RunsBattedIn</td>
+                    <td>@t.Walks</td><td>@t.Strikeouts</td><td>@t.GroundedIntoDoublePlays</td>
+                    @if (!game)
+                    {
+                        <td>@Format.Rate(t.Average)</td><td>@Format.Rate(t.OnBase)</td>
+                        <td>@Format.Rate(t.Slugging)</td><td>@Format.Rate(t.Ops)</td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

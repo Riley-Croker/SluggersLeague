@@ -1,0 +1,47 @@
+@model IReadOnlyList<StandingRow>
+@if (Model.Sum(r => r.GamesPlayed) == 0)
+{
+    <p class="text-muted">No games played yet.</p>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var division in Model.GroupBy(r => r.Team.Division))
+        {
+            <div class="col-lg-6">
+                <h3 class="h6">@(division.Key is null ? "League" : $"{division.Key} Division")</h3>
+                <div class="table-responsive">
+                    <table class="table table-sm stat-table standings">
+                        <thead>
+                            <tr>
+                                <th>Team</th><th>W</th><th>L</th><th title="Win percentage">Pct</th>
+                                <th title="Games behind">GB</th><th title="Runs scored">RS</th>
+                                <th title="Runs allowed">RA</th><th title="Run differential">Diff</th>
+                                <th title="Current streak">Strk</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var r in division)
+                            {
+                                <tr>
+                                    <td>
+                                        <a asp-controller="Teams" asp-action="Show" asp-route-id="@r.Team.Id">@r.Team.Name</a>
+                                        <span class="text-muted small d-none d-sm-inline">@r.Team.Owner?.Name</span>
+                                    </td>
+                                    <td>@r.Wins</td><td>@r.Losses</td><td>@Format.Pct(r.Pct)</td>
+                                    <td>@Format.GamesBehind(r.GamesBehind)</td>
+                                    <td>@r.RunsFor</td><td>@r.RunsAgainst</td><td>@Format.Signed(r.RunDiff)</td>
+                                    <td>@r.Streak</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    </div>
+    <p class="small text-muted">
+        Teams with the same record are listed in playoff-seed order for now; the league hasn't
+        picked an official tiebreaker yet.
+    </p>
+}

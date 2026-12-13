@@ -60,6 +60,12 @@ public class Team
 
     public int? HomeFieldId { get; set; }
     public Field? HomeField { get; set; }
+
+    /// <summary>
+    /// Playoff seed within the division (1 = bye). Until the league picks a standings
+    /// tiebreaker, teams with the same record are listed in seed order.
+    /// </summary>
+    public int? PlayoffSeed { get; set; }
 }
 
 /// <summary>A playable character: the canonical spelling every other table points at.</summary>

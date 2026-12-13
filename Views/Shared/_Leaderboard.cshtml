@@ -1,0 +1,24 @@
+@model (StatCategory Category, List<Leaderboard.Entry> Entries)
+<div class="card h-100 leaderboard">
+    <div class="card-header py-1 small fw-semibold">@Model.Category.Label</div>
+    @if (Model.Entries.Count == 0)
+    {
+        <div class="card-body py-2 small text-muted">Nobody qualifies yet.</div>
+    }
+    else
+    {
+        <ol class="list-group list-group-flush">
+            @foreach (var e in Model.Entries)
+            {
+                <li class="list-group-item d-flex gap-2 py-1 small">
+                    <span class="text-muted rank">@e.Rank.</span>
+                    <span class="flex-grow-1">
+                        <a asp-controller="Players" asp-action="Show" asp-route-id="@e.Player.CharacterId">@e.Player.Name</a>
+                        <span class="text-muted">@e.Player.TeamNames</span>
+                    </span>
+                    <span class="fw-semibold num">@Model.Category.Show(e.Value)</span>
+                </li>
+            }
+        </ol>
+    }
+</div>
