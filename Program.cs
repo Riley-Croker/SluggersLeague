@@ -26,7 +26,12 @@ builder.Services.AddDbContext<SluggersDbContext>(options =>
     // connection while the app starts, so a database hiccup would stop the app from
     // starting at all. Production runs mariadb:11 (11.8 LTS); local is 12.3, which
     // supports everything 11.8 does.
-    options.UseMySql(connectionString, new MariaDbServerVersion(new Version(11, 8))));
+    options.UseMySql(connectionString, new MariaDbServerVersion(new Version(11, 8)))
+        // snake_case table and column names (stat_lines.at_bats), matching the platform's
+        // other databases. Also sidesteps a trap: Windows MariaDB treats table names
+        // case-insensitively but the Linux server doesn't, so "Seasons" vs "seasons"
+        // could work locally and fail in production. All-lowercase names can't differ.
+        .UseSnakeCaseNamingConvention());
 
 builder.Services.AddHealthChecks()
     .AddCheck<DatabaseHealthCheck>("database");

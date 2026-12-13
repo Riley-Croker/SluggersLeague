@@ -21,6 +21,25 @@ Then open <http://localhost:5215/sluggers>. The app always serves under `/slugge
 (`PathBase` setting), matching production behind Caddy. `/sluggers/health` reports
 `Healthy` when the database is reachable.
 
+### Visual Studio
+
+Open `SluggersLeague.slnx` and press F5 (the `http` profile opens `/sluggers`). VS reads
+the same user-secrets: right-click the project → **Manage User Secrets**.
+
+## Migrations: two equivalent ways
+
+Both run the same EF Core code; use whichever is handy.
+
+| Task | Visual Studio Package Manager Console | Terminal |
+|---|---|---|
+| Create a migration | `Add-Migration <Name>` | `dotnet ef migrations add <Name>` |
+| See its SQL | `Script-Migration` | `dotnet ef migrations script` |
+| Apply to the database | `Update-Database` | `dotnet ef database update` |
+| Undo the last (unapplied) one | `Remove-Migration` | `dotnet ef migrations remove` |
+
+The console commands come from the `Microsoft.EntityFrameworkCore.Tools` package; the
+terminal ones from the `dotnet-ef` local tool (`dotnet tool restore`).
+
 ## Version pins (read before updating packages)
 
 Pomelo, the MariaDB provider, has no EF Core 10 build, so **every
