@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Local secrets (the dev connection string) live in this user-secrets store,
+         outside the repo: %APPDATA%\Microsoft\UserSecrets\<id>\secrets.json -->
+    <UserSecretsId>43774263-aa7c-4d3c-9701-ba7b192160a1</UserSecretsId>
+  </PropertyGroup>
+
+  <!-- EF Core is pinned to 9.0.x on purpose: Pomelo (the MariaDB provider) has no EF 10
+       build yet. Every Microsoft.EntityFrameworkCore.* package and the dotnet-ef tool
+       must stay on 9.0.x, or NuGet reports NU1608/NU1107. Relational is listed only so
+       restore picks the latest 9.0 patch instead of the lowest version Pomelo allows.
+       MySqlConnector is listed to lift Pomelo's minimum (2.4.0) past advisory
+       GHSA-473q-m89c-ghf8 (fixed in 2.6.1). Stay on 2.x: Pomelo 9 is built against it. -->
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.23">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="9.0.23" />
+    <PackageReference Include="MySqlConnector" Version="2.6.2" />
+    <PackageReference Include="Pomelo.EntityFrameworkCore.MySql" Version="9.0.0" />
+  </ItemGroup>
+
+</Project>

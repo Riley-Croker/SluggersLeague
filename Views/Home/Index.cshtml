@@ -1,0 +1,20 @@
+﻿@model HomeViewModel
+@{
+    ViewData["Title"] = "Home";
+}
+
+<div class="text-center">
+    <h1 class="display-4">Sluggers League</h1>
+    <p class="lead">Season 3 is coming. Standings, box scores and stats will live here.</p>
+
+    @if (Model.DatabaseVersion is not null)
+    {
+        <p class="text-success" id="db-status">Connected to the database (@Model.DatabaseVersion)</p>
+    }
+    else
+    {
+        <p class="text-danger" id="db-status">Database not reachable. Check the logs.</p>
+    }
+
+    <p><a asp-controller="Home" asp-action="Privacy" id="privacy-link">Privacy</a></p>
+</div>
