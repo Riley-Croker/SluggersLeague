@@ -58,6 +58,8 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.Cookie.SameSite = SameSiteMode.Lax;
         options.ExpireTimeSpan = TimeSpan.FromDays(30);
         options.SlidingExpiration = true;
+        // Removing an editor, or changing their role, takes effect on their next request.
+        options.Events.OnValidatePrincipal = EditorCookieCheck.ValidateAsync;
     });
 builder.Services.AddAuthorization();
 builder.Services.AddRateLimiter(options =>
