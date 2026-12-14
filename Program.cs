@@ -1,4 +1,9 @@
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using SluggersLeague.Accounts;
+using SluggersLeague.Controllers;
 using SluggersLeague.Art;
 using SluggersLeague.Data;
 using SluggersLeague.Health;
@@ -9,8 +14,13 @@ using SluggersLeague.Stats;
 // using the same configuration and database setup as the web app. Its arguments are
 // kept away from the host, which would otherwise try to read them as settings.
 var isImport = args is ["import", ..];
-var builder = WebApplication.CreateBuilder(isImport ? [] : args);
-if (isImport)
+// "dotnet run -- add-editor <email> [--admin]" lets someone sign in and edit (no sign-up page).
+var isAddEditor = args is ["add-editor", ..];
+// "dotnet run -- import-ratings [file.csv]" loads the characters' game ratings spreadsheet.
+var isImportRatings = args is ["import-ratings", ..];
+var isCommand = isImport || isAddEditor || isImportRatings;
+var builder = WebApplication.CreateBuilder(isCommand ? [] : args);
+if (isCommand)
 {
     // Hundreds of INSERTs would otherwise each log their SQL.
     builder.Logging.AddFilter("Microsoft.EntityFrameworkCore", LogLevel.Warning);
@@ -31,7 +41,32 @@ var connectionString = builder.Configuration.GetConnectionString("Sluggers")
 var pathBase = builder.Configuration["PathBase"] ?? "/sluggers";
 
 // ---- Services --------------------------------------------------------------------
-builder.Services.AddControllersWithViews();
+// Every form post must carry the anti-forgery token the form tag helper adds, so another
+// site can't make a signed-in editor's browser submit changes.
+builder.Services.AddControllersWithViews(options => options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
+
+// Editors sign in with a cookie (see Accounts/EditorAccounts.cs). The cookie is limited to
+// /sluggers so the platform's other apps never see it.
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.LoginPath = "/account/sign-in";
+        options.AccessDeniedPath = "/account/sign-in";
+        options.Cookie.Name = "sluggers_editor";
+        options.Cookie.Path = pathBase;
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.ExpireTimeSpan = TimeSpan.FromDays(30);
+        options.SlidingExpiration = true;
+    });
+builder.Services.AddAuthorization();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy(RateLimits.SignIn, context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+});
 
 builder.Services.AddDbContext<SluggersDbContext>(options =>
     // A fixed server version instead of ServerVersion.AutoDetect: AutoDetect opens a
@@ -48,6 +83,7 @@ builder.Services.AddDbContext<SluggersDbContext>(options =>
 builder.Services.AddScoped<LeagueService>();
 builder.Services.AddSingleton<ArtService>();
 builder.Services.AddScoped<TeamBadges>();
+builder.Services.AddScoped<EditorAccounts>();
 
 builder.Services.AddHealthChecks()
     .AddCheck<DatabaseHealthCheck>("database");
@@ -57,6 +93,14 @@ var app = builder.Build();
 if (isImport)
 {
     return await ImportCommand.RunAsync(app.Services, args[1..]);
+}
+if (isAddEditor)
+{
+    return await AddEditorCommand.RunAsync(app.Services, args[1..]);
+}
+if (isImportRatings)
+{
+    return await RatingsImportCommand.RunAsync(app.Services, app.Environment.ContentRootPath, args[1..]);
 }
 
 // ---- Request pipeline (order matters) ---------------------------------------------
@@ -78,6 +122,8 @@ app.UseStaticFiles();
 
 app.UseRouting();
 
+app.UseRateLimiter();
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();

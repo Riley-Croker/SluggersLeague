@@ -37,14 +37,15 @@ public class HomeController(LeagueService league) : SeasonControllerBase(league)
             .Select(label => StatCategory.Batting.Concat(StatCategory.Pitching).Single(c => c.Label == label))
             .Select(c => (c, Leaderboard.Top(players, c, _ => qualifiers, 3))).ToList();
 
+        var standings = await League.StandingsAsync(s, ct);
+        var rosters = await League.RostersAsync(s.Id, ct);
         return View(new HomePage
         {
             Season = s, Seasons = all,
-            Standings = await League.StandingsAsync(s, ct),
+            Standings = standings,
+            Teams = standings.Select(r => new TeamCard(r, rosters.GetValueOrDefault(r.Team.Id)?.Count ?? 0)).ToList(),
             LatestGames = latest,
             Leaders = leaders,
-            Cast = await League.CharactersAsync(
-                ["Mario", "Luigi", "Peach", "Bowser", "Donkey Kong", "Yoshi", "Wario", "Daisy", "Waluigi"], ct),
         });
     }
 

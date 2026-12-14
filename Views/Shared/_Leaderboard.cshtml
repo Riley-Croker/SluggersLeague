@@ -22,7 +22,7 @@
             }
             <div class="leader-spot-text">
                 <span class="leader-spot-rank">#1@(tiedForFirst > 1 ? $" (tied with {tiedForFirst - 1} more)" : "")</span>
-                <a asp-controller="Players" asp-action="Show" asp-route-id="@top.Player.CharacterId">@top.Player.Name</a>
+                <a asp-controller="Characters" asp-action="Show" asp-route-id="@top.Player.CharacterId">@top.Player.Name</a>
                 <span class="d-block small text-muted">@top.Player.TeamNames</span>
                 <span class="leader-spot-value num">@Model.Category.Show(top.Value)</span>
             </div>
@@ -36,7 +36,7 @@
                         <span class="rank">@e.Rank</span>
                         <partial name="_Portrait" model='new Portrait(e.Player.Name, Size: "sm")' />
                         <span class="flex-grow-1 lh-sm">
-                            <a asp-controller="Players" asp-action="Show" asp-route-id="@e.Player.CharacterId">@e.Player.Name</a>
+                            <a asp-controller="Characters" asp-action="Show" asp-route-id="@e.Player.CharacterId">@e.Player.Name</a>
                             <span class="d-block small text-muted">@e.Player.TeamNames</span>
                         </span>
                         <span class="leader-value num">@Model.Category.Show(e.Value)</span>

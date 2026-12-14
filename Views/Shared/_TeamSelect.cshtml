@@ -1,0 +1,11 @@
+@model (string Name, IReadOnlyList<Team> Teams)
+@* A required team dropdown, grouped by division. *@
+<select class="form-select" name="@Model.Name" required>
+    <option value="">Choose…</option>
+    @foreach (var division in Model.Teams.GroupBy(t => t.Division))
+    {
+        <optgroup label="@(division.Key is { } d ? $"{d} division" : "Teams")">
+            @foreach (var t in division) { <option value="@t.Id">@t.Name</option> }
+        </optgroup>
+    }
+</select>

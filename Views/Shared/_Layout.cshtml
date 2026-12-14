@@ -33,8 +33,27 @@
                         <li class="nav-item"><a class="nav-link @Active("Standings")" asp-controller="Standings" asp-action="Index">Standings</a></li>
                         <li class="nav-item"><a class="nav-link @Active("Schedule")" asp-controller="Schedule" asp-action="Index">Schedule</a></li>
                         <li class="nav-item"><a class="nav-link @Active("Leaders")" asp-controller="Leaders" asp-action="Index">Leaders</a></li>
-                        <li class="nav-item"><a class="nav-link @Active("Players")" asp-controller="Players" asp-action="Index">Players</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Stats")" asp-controller="Stats" asp-action="Index">Stats</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Characters")" asp-controller="Characters" asp-action="Index">Characters</a></li>
                         <li class="nav-item"><a class="nav-link @Active("Records")" asp-controller="Records" asp-action="Index">Records</a></li>
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle editor-link @(Active("RosterMoves") ?? Active("SeasonSetup"))" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Editor</a>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><span class="dropdown-item-text small text-muted">Signed in as @User.Identity.Name</span></li>
+                                    <li><a class="dropdown-item" asp-controller="Schedule" asp-action="Index">Enter a game (from the schedule)</a></li>
+                                    <li><a class="dropdown-item" asp-controller="RosterMoves" asp-action="Index">Roster moves</a></li>
+                                    <li><a class="dropdown-item" asp-controller="SeasonSetup" asp-action="Index">Season setup</a></li>
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li>
+                                        <form method="post" asp-controller="Account" asp-action="SignOut">
+                                            <button type="submit" class="dropdown-item">Sign out</button>
+                                        </form>
+                                    </li>
+                                </ul>
+                            </li>
+                        }
                     </ul>
                 </div>
             </div>
@@ -42,6 +61,13 @@
     </header>
 
     <main role="main" class="container py-4">
+        @if (TempData["Saved"] is string saved)
+        {
+            <div class="alert alert-success alert-dismissible fade show" role="status">
+                @saved
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
         @RenderBody()
     </main>
 
@@ -49,6 +75,10 @@
         <div class="container">
             Sluggers League · a Mario Super Sluggers draft league among friends.
             Not affiliated with Nintendo.
+            @if (User.Identity?.IsAuthenticated != true)
+            {
+                <a class="editor-sign-in" asp-controller="Account" asp-action="SignIn">Editor sign in</a>
+            }
         </div>
     </footer>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>

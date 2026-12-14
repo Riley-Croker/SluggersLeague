@@ -2,10 +2,11 @@
 @inject ArtService Art
 @{
     var c = Model.Character;
+    var r = Model.Ratings;
     ViewData["Title"] = c.Name;
 }
 
-<p class="small mb-2"><a asp-action="Index">‹ All players</a></p>
+<p class="small mb-2"><a asp-action="Index">‹ All characters</a></p>
 <div class="player-head panel">
     @if (Art.FindFullArt(c.Name) is { } fullArt)
     {
@@ -26,14 +27,53 @@
             {
                 <span class="chip">Free agent</span>
             }
-            @if (c.Speed is not null) { <span class="chip">Speed @c.Speed</span> }
+            @if (r is not null)
+            {
+                <span class="chip">@r.Class</span>
+                @if (r.Captain) { <span class="chip">Captain</span> }
+                <span class="chip" title="Bats / throws">Bats @r.Bats[0] · Throws @r.Throws[0]</span>
+                <span class="chip" title="Fielding ability">@r.Ability</span>
+            }
+            else if (c.Speed is not null) { <span class="chip">Speed @c.Speed</span> }
             @{ var career = Model.Seasons.Rows.LastOrDefault(r => r.Label == "Career")?.Totals; }
             @if (career is not null && career.HasBatting) { <span class="chip">@Format.Rate(career.Average) career AVG</span> }
             @if (career is not null && career.HomeRuns > 0) { <span class="chip">@career.HomeRuns HR</span> }
             @if (career is not null && career.Wins > 0) { <span class="chip">@career.Wins W</span> }
         </div>
+        @if (r?.StarSwing is not null)
+        {
+            <div class="small text-muted mt-2">Star swing: @r.StarSwing · Star pitch: @r.StarPitch</div>
+        }
     </div>
+    @if (r is not null)
+    {
+        <partial name="_Ratings" model="r" />
+    }
 </div>
+
+@if (r?.GoodChemistry is not null || r?.BadChemistry is not null)
+{
+    <section class="chemistry mb-4">
+        @foreach (var (label, names, css) in new[] { ("Good chemistry", r!.GoodChemistry, "chem-good"), ("Bad chemistry", r.BadChemistry, "chem-bad") })
+        {
+            if (names is null) continue;
+            <div class="chemistry-row">
+                <span class="chemistry-label @css">@label</span>
+                @foreach (var name in names.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+                {
+                    if (Model.CharacterIds.TryGetValue(name, out var otherId))
+                    {
+                        <a class="chip" asp-action="Show" asp-route-id="@otherId">@name</a>
+                    }
+                    else
+                    {
+                        <span class="chip">@name</span>
+                    }
+                }
+            </div>
+        }
+    </section>
+}
 
 @if (Model.Seasons.Rows.Count == 0)
 {

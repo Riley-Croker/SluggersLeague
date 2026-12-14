@@ -1,0 +1,72 @@
+@model TeamsPage
+@{ ViewData["Title"] = $"Teams · Season {Model.Season.Number}"; }
+
+<h1>Season @Model.Season.Number teams</h1>
+<p class="text-muted small">
+    <a asp-action="Index">‹ Season setup</a> · Owners are matched by name; a new name adds a new owner.
+    Seed is the playoff seed within the division (1 gets the bye). The team character is the
+    picture on the home page and team badges; leave it on "Pick for me" to use the team's first draft pick, then its most-used player. Empty a team's name to remove it
+    (only possible before it has games, stats or roster moves).
+</p>
+
+<form method="post" asp-action="Teams" asp-route-number="@Model.Season.Number">
+    <div asp-validation-summary="All" class="alert alert-danger small"></div>
+    <datalist id="owners">@foreach (var o in Model.Owners) { <option value="@o"></option> }</datalist>
+    <div class="table-wrap">
+        <table class="table stat-table align-middle">
+            <thead><tr><th class="text-start">Team</th><th class="text-start">Owner</th><th class="text-start">Division</th><th class="text-start">Home field</th><th>Seed</th><th class="text-start">Team character</th></tr></thead>
+            <tbody>
+                @for (var i = 0; i < Model.Rows.Count; i++)
+                {
+                    var r = Model.Rows[i];
+                    var locked = r.Id is { } id && Model.InUse.Contains(id);
+                    <tr>
+                        <td class="text-start">
+                            <input type="hidden" name="rows[@i].Id" value="@r.Id" />
+                            <input class="form-control form-control-sm" name="rows[@i].Name" value="@r.Name" maxlength="40"
+                                   placeholder="@(r.Id is null ? "New team" : "")" required="@locked" aria-label="Team name" />
+                        </td>
+                        <td class="text-start"><input class="form-control form-control-sm" name="rows[@i].Owner" value="@r.Owner" list="owners" maxlength="40" aria-label="Owner" /></td>
+                        <td class="text-start">
+                            <select class="form-select form-select-sm" name="rows[@i].Division" aria-label="Division">
+                                <option value="">–</option>
+                                @foreach (var d in Enum.GetValues<Division>()) { <option value="@d" selected="@(r.Division == d)">@d</option> }
+                            </select>
+                        </td>
+                        <td class="text-start">
+                            <select class="form-select form-select-sm" name="rows[@i].HomeFieldId" aria-label="Home field">
+                                <option value="">–</option>
+                                @foreach (var f in Model.Fields) { <option value="@f.Id" selected="@(r.HomeFieldId == f.Id)">@f.Name</option> }
+                            </select>
+                        </td>
+                        <td><input class="form-control form-control-sm" style="width: 4rem" type="number" min="1" max="20" name="rows[@i].PlayoffSeed" value="@r.PlayoffSeed" aria-label="Playoff seed" /></td>
+                        <td class="text-start">
+                            @{
+                                var roster = r.Id is { } tid && Model.Rosters.TryGetValue(tid, out var list) ? list.OrderBy(x => x.Name).ToList() : [];
+                                var chosenElsewhere = r.FaceCharacterId is { } fc && roster.All(x => x.Id != fc);
+                            }
+                            @if (roster.Count == 0 && !chosenElsewhere)
+                            {
+                                <span class="text-muted small">After the draft</span>
+                                <input type="hidden" name="rows[@i].FaceCharacterId" value="@r.FaceCharacterId" />
+                            }
+                            else
+                            {
+                                <select class="form-select form-select-sm" name="rows[@i].FaceCharacterId" aria-label="Team character">
+                                    <option value="">Pick for me</option>
+                                    @foreach (var ch in roster) { <option value="@ch.Id" selected="@(r.FaceCharacterId == ch.Id)">@ch.Name</option> }
+                                    @if (chosenElsewhere && Model.CharacterNames.TryGetValue(r.FaceCharacterId!.Value, out var gone))
+                                    {
+                                        <option value="@r.FaceCharacterId" selected>@gone (not on the roster now)</option>
+                                    }
+                                </select>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <button type="submit" class="btn btn-warning fw-bold">Save teams</button>
+    <a class="btn btn-outline-light ms-2" asp-action="Schedule" asp-route-number="@Model.Season.Number">Schedule ›</a>
+</form>

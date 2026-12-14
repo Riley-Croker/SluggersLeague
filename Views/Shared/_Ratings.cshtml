@@ -1,0 +1,34 @@
+@model CharacterRatings
+@{
+    // The game's hidden ratings as bars. Most are out of 100; pitch speeds are out of 200.
+    var groups = new (string Title, (string Label, int Value, int Max)[] Bars)[]
+    {
+        ("Batting", [("Slap contact", Model.SlapContact, 100), ("Charge contact", Model.ChargeContact, 100),
+                     ("Slap power", Model.SlapPower, 100), ("Charge power", Model.ChargePower, 100), ("Bunting", Model.Bunting, 100)]),
+        ("Pitching", [("Fastball", Model.FastballSpeed, 200), ("Curveball", Model.CurveballSpeed, 200),
+                      ("Curve", Model.Curve, 100), ("Stamina", Model.Stamina, 100)]),
+        ("Fielding", [("Speed", Model.Speed, 100), ("Fielding", Model.Fielding, 100), ("Throw speed", Model.ThrowSpeed, 100)]),
+    };
+}
+<div class="ratings" aria-label="Game ratings">
+    @foreach (var g in groups)
+    {
+        <div class="ratings-group">
+            <h3>@g.Title</h3>
+            @foreach (var b in g.Bars)
+            {
+                var pct = Math.Clamp(b.Value * 100 / b.Max, 0, 100);
+                <div class="rating" title="@b.Label: @b.Value out of @b.Max">
+                    <span class="rating-label">@b.Label</span>
+                    <span class="rating-bar"><span style="width: @pct%" class="@(pct >= 70 ? "hi" : pct < 40 ? "lo" : null)"></span></span>
+                    <span class="rating-value">@b.Value</span>
+                </div>
+            }
+            @if (g.Title == "Batting")
+            {
+                <div class="rating"><span class="rating-label">Trajectory</span><span class="rating-text">@Model.Trajectory</span></div>
+            }
+        </div>
+    }
+    <div class="ratings-source">Game ratings from <a href="https://www.sluggers.fyi/" rel="noopener">sluggers.fyi</a>. Pitch speeds are out of 200, the rest out of 100.</div>
+</div>

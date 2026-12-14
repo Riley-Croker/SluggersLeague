@@ -16,10 +16,13 @@ public sealed class HomePage : SeasonPage
 {
     public required IReadOnlyList<StandingRow> Standings { get; init; }
     public required IReadOnlyList<Game> LatestGames { get; init; }
-    /// <summary>The headline characters across the top of the home page.</summary>
-    public required IReadOnlyList<Character> Cast { get; init; }
+    /// <summary>The season's teams across the top of the home page, in standings order.</summary>
+    public required IReadOnlyList<TeamCard> Teams { get; init; }
     public required IReadOnlyList<(StatCategory Category, List<Leaderboard.Entry> Entries)> Leaders { get; init; }
 }
+
+/// <summary>A team on the home page: its standings row and how many are on its roster.</summary>
+public sealed record TeamCard(StandingRow Row, int RosterSize);
 
 public sealed class StandingsPage : SeasonPage
 {
@@ -59,17 +62,39 @@ public sealed class TeamPage
 
 public sealed record RosterEntry(Character Character, string? Position, int Games);
 
-public sealed class PlayersPage
+public sealed class StatsPage
 {
     public required IReadOnlyList<PlayerListItem> Players { get; init; }
+    /// <summary>At-bats / outs needed before AVG and ERA count in the sort.</summary>
+    public required Qualifiers Minimum { get; init; }
+    /// <summary>Seasons that have stats, oldest first.</summary>
+    public required IReadOnlyList<Season> Seasons { get; init; }
+    /// <summary>The season shown, or null for all-time.</summary>
+    public Season? Season { get; init; }
+    public int InningsPerGame { get; init; } = 7;
 }
 
-public sealed record PlayerListItem(Character Character, string Seasons, string? CurrentTeam, StatTotals Career);
+/// <summary>Team is the team now (all-time) or the team(s) played for that season.</summary>
+public sealed record PlayerListItem(Character Character, string Seasons, string? Team, StatTotals Totals);
+
+public sealed class CharactersPage
+{
+    public required IReadOnlyList<CharacterCard> Cards { get; init; }
+    /// <summary>The teams in the current season, for the filter.</summary>
+    public required IReadOnlyList<Team> Teams { get; init; }
+    public Season? Season { get; init; }
+}
+
+public sealed record CharacterCard(Character Character, Team? Team, int SeasonsPlayed, int Games);
 
 public sealed class PlayerPage
 {
     public required Character Character { get; init; }
     public Team? CurrentTeam { get; init; }
+    /// <summary>The game's ratings, or null (Miis).</summary>
+    public CharacterRatings? Ratings { get; init; }
+    /// <summary>Character name → id, for linking the chemistry lists.</summary>
+    public IReadOnlyDictionary<string, int> CharacterIds { get; init; } = new Dictionary<string, int>();
     public required StatTable Seasons { get; init; }
     public required IReadOnlyList<StatLine> GameLog { get; init; }
 }

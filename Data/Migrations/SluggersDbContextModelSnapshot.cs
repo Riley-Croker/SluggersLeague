@@ -105,12 +105,6 @@ namespace SluggersLeague.Data.Migrations
                         },
                         new
                         {
-                            Id = 8,
-                            IsCustom = false,
-                            Name = "Black Yoshi"
-                        },
-                        new
-                        {
                             Id = 9,
                             IsCustom = false,
                             Name = "Blooper",
@@ -580,12 +574,6 @@ namespace SluggersLeague.Data.Migrations
                         },
                         new
                         {
-                            Id = 77,
-                            IsCustom = false,
-                            Name = "White Yoshi"
-                        },
-                        new
-                        {
                             Id = 78,
                             IsCustom = false,
                             Name = "Wiggler",
@@ -718,10 +706,142 @@ namespace SluggersLeague.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SluggersLeague.Data.Entities.CharacterRatings", b =>
+                {
+                    b.Property<int>("CharacterId")
+                        .HasColumnType("int")
+                        .HasColumnName("character_id");
+
+                    b.Property<string>("Ability")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("ability");
+
+                    b.Property<string>("BadChemistry")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)")
+                        .HasColumnName("bad_chemistry");
+
+                    b.Property<string>("Bats")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("bats");
+
+                    b.Property<int>("Bunting")
+                        .HasColumnType("int")
+                        .HasColumnName("bunting");
+
+                    b.Property<bool>("Captain")
+                        .HasColumnType("tinyint(1)")
+                        .HasColumnName("captain");
+
+                    b.Property<int>("ChargeContact")
+                        .HasColumnType("int")
+                        .HasColumnName("charge_contact");
+
+                    b.Property<int>("ChargePower")
+                        .HasColumnType("int")
+                        .HasColumnName("charge_power");
+
+                    b.Property<string>("ChemistryFamily")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("chemistry_family");
+
+                    b.Property<string>("Class")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("class");
+
+                    b.Property<int>("Curve")
+                        .HasColumnType("int")
+                        .HasColumnName("curve");
+
+                    b.Property<int>("CurveballSpeed")
+                        .HasColumnType("int")
+                        .HasColumnName("curveball_speed");
+
+                    b.Property<int>("FastballSpeed")
+                        .HasColumnType("int")
+                        .HasColumnName("fastball_speed");
+
+                    b.Property<int>("Fielding")
+                        .HasColumnType("int")
+                        .HasColumnName("fielding");
+
+                    b.Property<string>("GoodChemistry")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)")
+                        .HasColumnName("good_chemistry");
+
+                    b.Property<int>("HitboxHeight")
+                        .HasColumnType("int")
+                        .HasColumnName("hitbox_height");
+
+                    b.Property<int>("HitboxWidth")
+                        .HasColumnType("int")
+                        .HasColumnName("hitbox_width");
+
+                    b.Property<int>("SlapContact")
+                        .HasColumnType("int")
+                        .HasColumnName("slap_contact");
+
+                    b.Property<int>("SlapPower")
+                        .HasColumnType("int")
+                        .HasColumnName("slap_power");
+
+                    b.Property<int>("Speed")
+                        .HasColumnType("int")
+                        .HasColumnName("speed");
+
+                    b.Property<int>("Stamina")
+                        .HasColumnType("int")
+                        .HasColumnName("stamina");
+
+                    b.Property<string>("StarPitch")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("star_pitch");
+
+                    b.Property<string>("StarSwing")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("star_swing");
+
+                    b.Property<int>("ThrowSpeed")
+                        .HasColumnType("int")
+                        .HasColumnName("throw_speed");
+
+                    b.Property<string>("Throws")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("throws");
+
+                    b.Property<string>("Trajectory")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("trajectory");
+
+                    b.Property<int>("Weight")
+                        .HasColumnType("int")
+                        .HasColumnName("weight");
+
+                    b.HasKey("CharacterId")
+                        .HasName("pk_character_ratings");
+
+                    b.ToTable("character_ratings", (string)null);
+                });
+
             modelBuilder.Entity("SluggersLeague.Data.Entities.Editor", b =>
                 {
-                    b.Property<int>("UserId")
-                        .HasColumnType("int")
+                    b.Property<string>("UserId")
+                        .HasMaxLength(36)
+                        .HasColumnType("varchar(36)")
                         .HasColumnName("user_id");
 
                     b.Property<string>("Role")
@@ -810,8 +930,9 @@ namespace SluggersLeague.Data.Migrations
                         .HasColumnType("int")
                         .HasColumnName("away_team_id");
 
-                    b.Property<int?>("EnteredByUserId")
-                        .HasColumnType("int")
+                    b.Property<string>("EnteredByUserId")
+                        .HasMaxLength(36)
+                        .HasColumnType("varchar(36)")
                         .HasColumnName("entered_by_user_id");
 
                     b.Property<int?>("FieldId")
@@ -825,6 +946,10 @@ namespace SluggersLeague.Data.Migrations
                     b.Property<int>("HomeTeamId")
                         .HasColumnType("int")
                         .HasColumnName("home_team_id");
+
+                    b.Property<bool>("IsScoreEstimated")
+                        .HasColumnType("tinyint(1)")
+                        .HasColumnName("is_score_estimated");
 
                     b.Property<DateTime?>("PlayedAt")
                         .HasColumnType("datetime(6)")
@@ -1264,6 +1389,10 @@ namespace SluggersLeague.Data.Migrations
                         .HasColumnType("varchar(10)")
                         .HasColumnName("division");
 
+                    b.Property<int?>("FaceCharacterId")
+                        .HasColumnType("int")
+                        .HasColumnName("face_character_id");
+
                     b.Property<int?>("HomeFieldId")
                         .HasColumnType("int")
                         .HasColumnName("home_field_id");
@@ -1295,6 +1424,9 @@ namespace SluggersLeague.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_teams");
 
+                    b.HasIndex("FaceCharacterId")
+                        .HasDatabaseName("ix_teams_face_character_id");
+
                     b.HasIndex("HomeFieldId")
                         .HasDatabaseName("ix_teams_home_field_id");
 
@@ -1319,6 +1451,18 @@ namespace SluggersLeague.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_character_aliases_characters_character_id");
+
+                    b.Navigation("Character");
+                });
+
+            modelBuilder.Entity("SluggersLeague.Data.Entities.CharacterRatings", b =>
+                {
+                    b.HasOne("SluggersLeague.Data.Entities.Character", "Character")
+                        .WithOne("Ratings")
+                        .HasForeignKey("SluggersLeague.Data.Entities.CharacterRatings", "CharacterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_character_ratings_characters_character_id");
 
                     b.Navigation("Character");
                 });
@@ -1444,6 +1588,12 @@ namespace SluggersLeague.Data.Migrations
 
             modelBuilder.Entity("SluggersLeague.Data.Entities.Team", b =>
                 {
+                    b.HasOne("SluggersLeague.Data.Entities.Character", "FaceCharacter")
+                        .WithMany()
+                        .HasForeignKey("FaceCharacterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_teams_characters_face_character_id");
+
                     b.HasOne("SluggersLeague.Data.Entities.Field", "HomeField")
                         .WithMany()
                         .HasForeignKey("HomeFieldId")
@@ -1463,6 +1613,8 @@ namespace SluggersLeague.Data.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_teams_seasons_season_id");
 
+                    b.Navigation("FaceCharacter");
+
                     b.Navigation("HomeField");
 
                     b.Navigation("Owner");
@@ -1473,6 +1625,8 @@ namespace SluggersLeague.Data.Migrations
             modelBuilder.Entity("SluggersLeague.Data.Entities.Character", b =>
                 {
                     b.Navigation("Aliases");
+
+                    b.Navigation("Ratings");
                 });
 
             modelBuilder.Entity("SluggersLeague.Data.Entities.Game", b =>

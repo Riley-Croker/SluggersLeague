@@ -1,0 +1,126 @@
+@model StatsPage
+@using System.Globalization
+@{
+    ViewData["Title"] = Model.Season is null ? "All-time stats" : $"Season {Model.Season.Number} stats";
+    var allTime = Model.Season is null;
+    var minimumWhere = allTime ? "career " : "";
+    var minimumNote = allTime ? " (one season's Leaders minimum)" : " (the same as Leaders)";
+    // Each cell carries its raw value in data-sort so "—", ".486" and "61.2" sort as numbers.
+    // An empty data-sort means "no value": those rows always sort to the bottom.
+    static string Raw(double? v) => v is null ? "" : v.Value.ToString("R", CultureInfo.InvariantCulture);
+}
+
+<h1>Stats</h1>
+<nav aria-label="Season" class="season-picker mb-2">
+    <ul class="nav nav-pills nav-sm">
+        @foreach (var s in Model.Seasons)
+        {
+            var on = Model.Season?.Id == s.Id;
+            <li class="nav-item">
+                <a class="nav-link py-1 px-2 @(on ? "active" : null)" aria-current="@(on ? "page" : null)"
+                   asp-action="Index" asp-route-season="@s.Number">Season @s.Number</a>
+            </li>
+        }
+        <li class="nav-item">
+            <a class="nav-link py-1 px-2 @(allTime ? "active" : null)" aria-current="@(allTime ? "page" : null)"
+               asp-action="Index" asp-route-season="all">All-time</a>
+        </li>
+    </ul>
+</nav>
+<p class="text-muted small">@(allTime ? "Career totals across every season." : $"Everyone who played in season {Model.Season!.Number}.") Click a column to sort.
+    To rank in AVG a player needs @Model.Minimum.MinAtBats+ @(minimumWhere)at-bats, and in ERA @Format.Innings(Model.Minimum.MinOuts)+ innings@(minimumNote).
+    Anyone short of that is dimmed and sorts below them.</p>
+
+<input id="player-filter" class="form-control mb-3" type="search" placeholder="Filter by name or team"
+       aria-label="Filter players" autocomplete="off" />
+
+<div class="table-wrap">
+    <table class="table table-sm stat-table sortable" id="player-table">
+        <thead>
+            <tr>
+                @* data-type: "text" sorts A→Z first; "num" sorts biggest first; "num-asc" (ERA) sorts lowest first. *@
+                <th aria-sort="ascending" data-type="text"><button type="button">Character</button></th>
+                <th class="text-start" data-type="text"><button type="button">@(allTime ? "Team now" : "Team")</button></th>
+                @if (allTime)
+                {
+                    <th data-type="num" title="Seasons played"><button type="button">Seasons</button></th>
+                }
+                <th data-type="num" title="Games"><button type="button">G</button></th>
+                <th data-type="num" title="Batting average"><button type="button">AVG</button></th>
+                <th data-type="num" title="Home runs"><button type="button">HR</button></th>
+                <th data-type="num" title="RBI"><button type="button">RBI</button></th>
+                <th data-type="num" title="Innings pitched"><button type="button">IP</button></th>
+                <th data-type="num-asc" title="Earned run average (per 7)"><button type="button">ERA</button></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var p in Model.Players)
+            {
+                var c = p.Totals;
+                var batQualified = c.AtBats >= Model.Minimum.MinAtBats;
+                var pitchQualified = c.OutsPitched >= Model.Minimum.MinOuts;
+                <tr>
+                    <td data-sort="@p.Character.Name">
+                        <span class="who">
+                            <partial name="_Portrait" model='new Portrait(p.Character.Name, Size: "xs")' />
+                            <a asp-controller="Characters" asp-action="Show" asp-route-id="@p.Character.Id">@p.Character.Name</a>
+                        </span>
+                    </td>
+                    <td class="text-start" data-sort="@(p.Team ?? "")">@(p.Team ?? "")</td>
+                    @if (allTime)
+                    {
+                        <td data-sort="@p.Seasons.Split(',', StringSplitOptions.RemoveEmptyEntries).Length">@p.Seasons</td>
+                    }
+                    <td data-sort="@(c.Games == 0 ? "" : c.Games.ToString(CultureInfo.InvariantCulture))">@(c.Games == 0 ? Format.None : c.Games)</td>
+                    <td data-sort="@Raw(c.Average)" class="@(batQualified ? "" : "unqualified")">@Format.Rate(c.Average)</td>
+                    <td data-sort="@c.HomeRuns">@c.HomeRuns</td>
+                    <td data-sort="@c.RunsBattedIn">@c.RunsBattedIn</td>
+                    <td data-sort="@(c.OutsPitched == 0 ? "" : c.OutsPitched.ToString(CultureInfo.InvariantCulture))">@(c.OutsPitched == 0 ? Format.None : Format.Innings(c.OutsPitched))</td>
+                    <td data-sort="@Raw(c.Era(Model.InningsPerGame))" class="@(pitchQualified ? "" : "unqualified")">@Format.Decimal2(c.Era(Model.InningsPerGame))</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@section Scripts {
+    <script>
+        // Hide rows that don't match what's typed. Plain DOM; no library needed.
+        document.getElementById('player-filter').addEventListener('input', e => {
+            const q = e.target.value.trim().toLowerCase();
+            for (const row of document.querySelectorAll('#player-table tbody tr')) {
+                row.hidden = q !== '' && !row.textContent.toLowerCase().includes(q);
+            }
+        });
+
+        // Click a column header to sort by it; click again to flip the order.
+        // Stats start biggest-first (ERA lowest-first), names A→Z. Under-minimum AVG/ERA (class
+        // "unqualified") sort after everyone who qualifies, and blank values always go last.
+        (() => {
+            const table = document.getElementById('player-table');
+            const headers = [...table.tHead.rows[0].cells];
+            const body = table.tBodies[0];
+            headers.forEach((th, col) => th.querySelector('button').addEventListener('click', () => {
+                const type = th.dataset.type;
+                const firstWay = type === 'num' ? 'descending' : 'ascending';
+                const current = th.getAttribute('aria-sort');
+                const dir = current === firstWay ? (firstWay === 'ascending' ? 'descending' : 'ascending') : firstWay;
+                headers.forEach(h => h.removeAttribute('aria-sort'));
+                th.setAttribute('aria-sort', dir);
+                const sign = dir === 'ascending' ? 1 : -1;
+                const key = row => row.cells[col].dataset.sort;
+                const name = row => row.cells[0].dataset.sort;
+                const rows = [...body.rows].sort((a, b) => {
+                    const tier = row => row.cells[col].dataset.sort === '' ? 2 : row.cells[col].classList.contains('unqualified') ? 1 : 0;
+                    const t = tier(a) - tier(b);
+                    if (t) return t;
+                    const x = key(a), y = key(b);
+                    if (x === '') return name(a).localeCompare(name(b));
+                    const diff = type === 'text' ? x.localeCompare(y) : Number(x) - Number(y);
+                    return sign * diff || name(a).localeCompare(name(b));
+                });
+                body.append(...rows);
+            }));
+        })();
+    </script>
+}

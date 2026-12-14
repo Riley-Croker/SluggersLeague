@@ -1,0 +1,187 @@
+@model RosterMovesPage
+@{
+    ViewData["Title"] = $"Roster moves · Season {Model.Season.Number}";
+    var tab = TempData["MoveTab"] as string ?? (Model.Moves.Count == 0 ? "Draft" : "Pickup");
+    string Team(int? id) => Model.Teams.FirstOrDefault(t => t.Id == id)?.Name ?? "";
+    var draftCount = Model.Moves.Count(m => m.Type == RosterMoveType.Draft);
+}
+
+<h1>Roster moves</h1>
+<partial name="_SeasonPicker" model="Model" />
+
+@if (TempData["MoveError"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+@if (Model.Teams.Count == 0)
+{
+    <p class="text-muted">Season @Model.Season.Number has no teams yet. <a asp-controller="SeasonSetup" asp-action="Index">Add them in season setup</a> first.</p>
+    return;
+}
+
+<div class="panel p-3 mb-4">
+    <ul class="nav nav-pills mb-3" role="tablist">
+        @foreach (var t in new[] { "Draft", "Pickup", "Drop", "Trade" })
+        {
+            <li class="nav-item" role="presentation">
+                <button class="nav-link @(t == tab ? "active" : null)" data-bs-toggle="pill" data-bs-target="#move-@t" type="button" role="tab">@t</button>
+            </li>
+        }
+    </ul>
+
+    <div class="tab-content">
+        @* Draft: a free agent joins a team before the season, with an optional round and pick. *@
+        <div class="tab-pane fade @(tab == "Draft" ? "show active" : null)" id="move-Draft" role="tabpanel">
+            <form method="post" asp-action="Draft" class="row g-2 align-items-end">
+                <input type="hidden" name="SeasonId" value="@Model.Season.Id" />
+                <div class="col-md-4"><label class="form-label">Team</label><partial name="_TeamSelect" model='("TeamId", Model.Teams)' /></div>
+                <div class="col-md-4"><label class="form-label">Character</label><partial name="_CharacterSelect" model='("CharacterId", Model.FreeAgents)' /></div>
+                <div class="col-6 col-md-1"><label class="form-label">Round</label><input class="form-control" type="number" min="1" name="DraftRound" value="@(draftCount / Math.Max(Model.Teams.Count, 1) + 1)" /></div>
+                <div class="col-6 col-md-1"><label class="form-label">Pick</label><input class="form-control" type="number" min="1" name="DraftPick" value="@(draftCount + 1)" /></div>
+                <div class="col-md-2"><button class="btn btn-warning fw-bold w-100" type="submit">Draft</button></div>
+            </form>
+        </div>
+
+        <div class="tab-pane fade @(tab == "Pickup" ? "show active" : null)" id="move-Pickup" role="tabpanel">
+            <form method="post" asp-action="Pickup" class="row g-2 align-items-end">
+                <input type="hidden" name="SeasonId" value="@Model.Season.Id" />
+                <div class="col-md-4"><label class="form-label">Team</label><partial name="_TeamSelect" model='("TeamId", Model.Teams)' /></div>
+                <div class="col-md-4"><label class="form-label">Free agent</label><partial name="_CharacterSelect" model='("CharacterId", Model.FreeAgents)' /></div>
+                <div class="col-md-2"><label class="form-label">From week</label><input class="form-control" type="number" min="1" name="Week" value="@Model.NextWeek" /></div>
+                <div class="col-md-2"><button class="btn btn-warning fw-bold w-100" type="submit">Pick up</button></div>
+            </form>
+        </div>
+
+        <div class="tab-pane fade @(tab == "Drop" ? "show active" : null)" id="move-Drop" role="tabpanel">
+            <form method="post" asp-action="Drop" class="row g-2 align-items-end roster-pick">
+                <input type="hidden" name="SeasonId" value="@Model.Season.Id" />
+                <div class="col-md-4"><label class="form-label">Team</label><partial name="_TeamSelect" model='("TeamId", Model.Teams)' /></div>
+                <div class="col-md-4">
+                    <label class="form-label">Character</label>
+                    <select class="form-select" name="CharacterId" required>
+                        <option value="">Choose…</option>
+                        @foreach (var t in Model.Teams)
+                        {
+                            @foreach (var c in Model.Rosters.GetValueOrDefault(t.Id, []).OrderBy(c => c.Name))
+                            {
+                                <option value="@c.Id" data-team="@t.Id">@c.Name</option>
+                            }
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2"><label class="form-label">From week</label><input class="form-control" type="number" min="1" name="Week" value="@Model.NextWeek" /></div>
+                <div class="col-md-2"><button class="btn btn-warning fw-bold w-100" type="submit">Drop</button></div>
+            </form>
+        </div>
+
+        @* Trade: tick who goes each way. Any number of characters, between two teams. *@
+        <div class="tab-pane fade @(tab == "Trade" ? "show active" : null)" id="move-Trade" role="tabpanel">
+            <form method="post" asp-action="Trade" class="trade-form">
+                <input type="hidden" name="SeasonId" value="@Model.Season.Id" />
+                <div class="row g-3">
+                    @foreach (var (side, field) in new[] { ("TeamAId", "AGives"), ("TeamBId", "BGives") })
+                    {
+                        <div class="col-md-5 trade-side">
+                            <label class="form-label">@(side == "TeamAId" ? "Team" : "Trades with")</label>
+                            <partial name="_TeamSelect" model='(side, Model.Teams)' />
+                            <div class="trade-roster mt-2">
+                                @foreach (var t in Model.Teams)
+                                {
+                                    <div data-team="@t.Id" hidden>
+                                        @foreach (var c in Model.Rosters.GetValueOrDefault(t.Id, []).OrderBy(c => c.Name))
+                                        {
+                                            <label class="form-check">
+                                                <input class="form-check-input" type="checkbox" name="@field" value="@c.Id" />
+                                                <span class="form-check-label">@c.Name</span>
+                                            </label>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
+                    <div class="col-md-2">
+                        <label class="form-label">From week</label>
+                        <input class="form-control" type="number" min="1" name="Week" value="@Model.NextWeek" />
+                        <button class="btn btn-warning fw-bold w-100 mt-3" type="submit">Make trade</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<h2>Rosters now</h2>
+<div class="row g-3 mb-4">
+    @foreach (var t in Model.Teams)
+    {
+        var roster = Model.Rosters.GetValueOrDefault(t.Id, []);
+        <div class="col-sm-6 col-lg-4">
+            <div class="panel p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <a class="fw-bold" asp-controller="Teams" asp-action="Show" asp-route-id="@t.Id">@t.Name</a>
+                    <span class="badge @(roster.Count > RosterMovesPage.RosterSize ? "text-bg-danger" : roster.Count == RosterMovesPage.RosterSize ? "text-bg-success" : "text-bg-secondary")">@roster.Count / @RosterMovesPage.RosterSize</span>
+                </div>
+                <div class="small text-muted">@string.Join(", ", roster.OrderBy(c => c.Name).Select(c => c.Name))</div>
+            </div>
+        </div>
+    }
+</div>
+
+<h2>Move log</h2>
+@if (Model.Moves.Count == 0)
+{
+    <p class="text-muted">No moves yet this season.</p>
+}
+else
+{
+    <div class="table-wrap">
+        <table class="table table-sm stat-table">
+            <thead><tr><th class="text-start">Move</th><th class="text-start">Character</th><th class="text-start">From</th><th class="text-start">To</th><th>Week</th><th>Date</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var m in Model.Moves.DistinctBy(m => m.TradeGroupId?.ToString() ?? $"m{m.Id}"))
+                {
+                    var group = m.TradeGroupId is null ? [m] : Model.Moves.Where(x => x.TradeGroupId == m.TradeGroupId).ToList();
+                    <tr>
+                        <td class="text-start">@m.Type@(m.DraftPick is { } pick ? $" (round {m.DraftRound}, pick {pick})" : "")</td>
+                        <td class="text-start">@string.Join(", ", group.Select(x => $"{x.Character.Name}{(group.Count > 1 ? $" → {Team(x.ToTeamId)}" : "")}"))</td>
+                        <td class="text-start">@string.Join(" / ", group.Select(x => Team(x.FromTeamId)).Distinct())</td>
+                        <td class="text-start">@string.Join(" / ", group.Select(x => Team(x.ToTeamId)).Distinct())</td>
+                        <td>@(m.Week?.ToString() ?? "–")</td>
+                        <td>@m.Date?.ToString("d MMM")</td>
+                        <td>
+                            <form method="post" asp-action="Delete" asp-route-id="@m.Id"
+                                  onsubmit="return confirm('Undo this @(group.Count > 1 ? "whole trade" : m.Type.ToString().ToLowerInvariant())?');">
+                                <button type="submit" class="btn btn-link btn-sm text-danger p-0">Undo</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        // Show only the chosen team's characters in the drop list and in each side of a trade.
+        function linkTeam(select, scope, items, clear) {
+            const update = () => {
+                scope.querySelectorAll(items).forEach(el => {
+                    const match = el.dataset.team === select.value;
+                    el.hidden = !match;
+                    if (!match && clear) clear(el);
+                });
+            };
+            select.addEventListener('change', update);
+            update();
+        }
+        document.querySelectorAll('.roster-pick').forEach(form =>
+            linkTeam(form.querySelector('select[name="TeamId"]'), form, 'option[data-team]', o => {
+                if (o.selected) form.querySelector('select[name="CharacterId"]').value = '';
+            }));
+        document.querySelectorAll('.trade-side').forEach(side =>
+            linkTeam(side.querySelector('select'), side, '[data-team]', el => el.querySelectorAll('input').forEach(i => i.checked = false)));
+    </script>
+}

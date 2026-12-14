@@ -19,6 +19,7 @@
                     <partial name="_TeamBadge" model='new TeamBadge(r.Team, "xs")' />
                     <a asp-controller="Teams" asp-action="Show" asp-route-id="@r.Team.Id">@r.Team.Name</a>
                     <span class="score">@(r.Score?.ToString() ?? "–")</span>
+                    @if (g.IsScoreEstimated && r.Won) { <span class="badge text-bg-secondary ms-1" title="Only the winner and margin were kept">est.</span> }
                 </div>
             }
             <div class="game-card-foot">
@@ -29,10 +30,16 @@
                     }
                     @(g.Field?.Name ?? "")@(g.TimeOfDay is not null ? $" · {g.TimeOfDay}" : "")
                 </span>
+                <span class="game-card-links">
                 @if (played)
                 {
                     <a asp-controller="Games" asp-action="Show" asp-route-id="@g.Id">Box score ›</a>
                 }
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a class="editor-action" asp-controller="GameEntry" asp-action="Enter" asp-route-id="@g.Id">@(played ? "Edit" : "Enter result")</a>
+                }
+                </span>
             </div>
         </li>
     }

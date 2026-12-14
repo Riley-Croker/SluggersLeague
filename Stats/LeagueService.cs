@@ -76,8 +76,8 @@ public class LeagueService(SluggersDbContext db)
             .ToListAsync(ct);
 
     /// <summary>
-    /// Standings, best first. Teams with the same record are listed in playoff-seed order:
-    /// the league hasn't settled a tiebreaker yet (SLUG-26).
+    /// Standings, best first. The league's tiebreaker for teams with the same record is run
+    /// differential (SLUG-26); playoff seed, then name, only settle a tie on that too.
     /// </summary>
     public async Task<List<StandingRow>> StandingsAsync(Season season, CancellationToken ct = default)
     {
@@ -109,6 +109,7 @@ public class LeagueService(SluggersDbContext db)
             .SelectMany(division =>
             {
                 var ordered = division.OrderByDescending(r => r.Pct).ThenByDescending(r => r.Wins)
+                    .ThenByDescending(r => r.RunDiff)
                     .ThenBy(r => r.Team.PlayoffSeed ?? int.MaxValue).ThenBy(r => r.Team.Name).ToList();
                 var leader = ordered[0];
                 return ordered.Select(r => r with

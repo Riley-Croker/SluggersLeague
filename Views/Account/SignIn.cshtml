@@ -1,0 +1,22 @@
+@model SluggersLeague.Controllers.SignInForm
+@{ ViewData["Title"] = "Editor sign in"; }
+
+<h1>Editor sign in</h1>
+<div class="panel p-4 sign-in-panel">
+    <p class="text-muted small">For the league's editors only. Use the same email and password as your rcroker.dev account.</p>
+    <form asp-action="SignIn" method="post">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+        <input type="hidden" asp-for="ReturnUrl" />
+        <div class="mb-3">
+            <label asp-for="Email" class="form-label">Email</label>
+            <input asp-for="Email" class="form-control" autocomplete="username" autofocus />
+            <span asp-validation-for="Email" class="text-danger small"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Password" class="form-label">Password</label>
+            <input asp-for="Password" class="form-control" autocomplete="current-password" />
+            <span asp-validation-for="Password" class="text-danger small"></span>
+        </div>
+        <button type="submit" class="btn btn-warning fw-bold">Sign in</button>
+    </form>
+</div>

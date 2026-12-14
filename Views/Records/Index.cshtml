@@ -29,7 +29,7 @@
                                 {
                                     <span class="who d-flex my-1">
                                         <partial name="_Portrait" model='new Portrait(h.Name, Size: "xs")' />
-                                        <a asp-controller="Players" asp-action="Show" asp-route-id="@h.CharacterId">@h.Name</a>
+                                        <a asp-controller="Characters" asp-action="Show" asp-route-id="@h.CharacterId">@h.Name</a>
                                         @if (h.GameId is { } gameId)
                                         {
                                             <a class="small text-muted" asp-controller="Games" asp-action="Show" asp-route-id="@gameId">@h.Context</a>

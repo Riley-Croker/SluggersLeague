@@ -16,10 +16,16 @@ public sealed class Workbook
 
     public static Workbook Open(string path, params string[] sheetNames)
     {
+        using var stream = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        return Open(stream, sheetNames);
+    }
+
+    /// <summary>Reads from any stream, e.g. an uploaded file. The stream must be seekable.</summary>
+    public static Workbook Open(Stream stream, params string[] sheetNames)
+    {
         // ExcelDataReader needs the legacy Windows code pages, which .NET doesn't load by default.
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
-        using var stream = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
         using var reader = ExcelReaderFactory.CreateReader(stream);
 
         var sheets = new Dictionary<string, List<object?[]>>(StringComparer.OrdinalIgnoreCase);

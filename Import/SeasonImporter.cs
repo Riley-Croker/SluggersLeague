@@ -9,8 +9,9 @@ namespace SluggersLeague.Import;
 /// One-off import of seasons 1 and 2 from the league's Google Sheet export (.xlsx).
 ///
 /// Season 2: 30 regular-season games with full stat lines, the draft-day and final
-/// rosters, and the two trades. Season 1: per-character season totals only (that's all
-/// the sheet has), stored as season-summary stat lines. The sheet's 4 Minors games and
+/// rosters, and the two trades. Season 1: per-character season totals (that's all
+/// the sheet has), stored as season-summary stat lines, plus the owner Miis and the games
+/// written down in LeagueHistory. The sheet's 4 Minors games and
 /// the "Undrafted" rows are skipped.
 ///
 /// Everything runs in one transaction: any ImportException rolls back the lot, so the
@@ -360,7 +361,30 @@ public class SeasonImporter(SluggersDbContext db, TextWriter log)
                 throw new ImportException($"Season 1 row {r.RowNumber}: unknown team '{r.Team}'");
             db.StatLines.Add(ToStatLine(r, season.Id, team.Id, isSummary: true));
         }
-        log.WriteLine($"  season 1: {season1.Count - skipped} season-summary lines ({skipped} 'Undrafted' rows skipped)");
+        RequireKnownCharacters(LeagueHistory.Season1Miis.Select(m => m.Character));
+        foreach (var m in LeagueHistory.Season1Miis)
+        {
+            if (season1.Any(r => r.Player == m.Character))
+                throw new ImportException($"Season 1: {m.Character} is in the sheet now, so remove it from LeagueHistory.Season1Miis");
+            db.StatLines.Add(new StatLine
+            {
+                SeasonId = season.Id, TeamId = teams[m.Team].Id, CharacterId = CharacterId(m.Character),
+                Position = m.Position, IsSeasonSummary = true,
+                AtBats = m.AB, Hits = m.H, RunsBattedIn = m.RBI, HomeRuns = m.HR, GroundedIntoDoublePlays = m.GIDP,
+                OutsPitched = m.OutsPitched, EarnedRuns = m.ER, DoublePlays = m.DP, Errors = m.Errors, BuddyJumps = m.BuddyJumps,
+            });
+        }
+        foreach (var g in LeagueHistory.Season1Games)
+            db.Games.Add(new Game
+            {
+                SeasonId = season.Id, Week = g.Week, Stage = GameStage.RegularSeason,
+                AwayTeamId = teams[g.Away].Id, HomeTeamId = teams[g.Home].Id,
+                AwayScore = g.AwayScore, HomeScore = g.HomeScore, IsScoreEstimated = g.Estimated,
+            });
+        log.WriteLine($"  season 1: {LeagueHistory.Season1Games.Length} games from the league chat " +
+                      $"({LeagueHistory.Season1Games.Count(g => g.Estimated)} with estimated scores)");
+        log.WriteLine($"  season 1: {season1.Count - skipped} season-summary lines from the sheet + " +
+                      $"{LeagueHistory.Season1Miis.Length} owner Miis ({skipped} 'Undrafted' rows skipped)");
     }
 
     // ---- Stat line mapping --------------------------------------------------------------------------

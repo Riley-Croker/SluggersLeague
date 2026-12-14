@@ -1,0 +1,91 @@
+@model CharactersPage
+@inject ArtService Art
+@{
+    ViewData["Title"] = "Characters";
+}
+
+<h1>Characters</h1>
+<p class="text-muted small">Every character in the game, including those who haven't played yet.
+    @if (Model.Season is not null)
+    {
+        <text>Teams are season @Model.Season.Number rosters; anyone not on one is a free agent.</text>
+    }
+    Click a character for their stats and history.</p>
+
+<div class="character-filters mb-3">
+    <input id="character-search" class="form-control" type="search" placeholder="Search by name"
+           aria-label="Search characters" autocomplete="off" />
+    <select id="character-team" class="form-select" aria-label="Show characters on">
+        <option value="">Everyone</option>
+        <option value="free">Free agents</option>
+        @foreach (var t in Model.Teams)
+        {
+            <option value="team-@t.Id">@t.Name</option>
+        }
+    </select>
+    <span class="text-muted small" id="character-count" aria-live="polite"></span>
+</div>
+
+<div class="character-grid" id="character-grid">
+    @foreach (var card in Model.Cards)
+    {
+        var c = card.Character;
+        <a class="character-card" asp-action="Show" asp-route-id="@c.Id"
+           data-name="@c.Name.ToLowerInvariant()" data-team="@(card.Team is null ? "free" : $"team-{card.Team.Id}")">
+            <span class="character-art">
+                @if (Art.FindFullArt(c.Name) is { } fullArt)
+                {
+                    <img src="@Url.Content(fullArt)" asp-append-version="true" alt="" loading="lazy" />
+                }
+                else
+                {
+                    <partial name="_Portrait" model='new Portrait(c.Name, Size: "lg")' />
+                }
+            </span>
+            <span class="character-name">@c.Name</span>
+            <span class="character-team">@(card.Team?.Name ?? "Free agent")</span>
+            <span class="character-history">
+                @if (card.SeasonsPlayed == 0)
+                {
+                    <text>Hasn't played yet</text>
+                }
+                else
+                {
+                    @(card.SeasonsPlayed == 1 ? "1 season" : $"{card.SeasonsPlayed} seasons")
+                    @if (card.Games > 0)
+                    {
+                        <text> · @(card.Games == 1 ? "1 game" : $"{card.Games} games")</text>
+                    }
+                }
+            </span>
+        </a>
+    }
+</div>
+<p class="text-muted" id="character-none" hidden>No characters match.</p>
+
+@section Scripts {
+    <script>
+        // Show only the cards that match the search box and the team dropdown.
+        (() => {
+            const search = document.getElementById('character-search');
+            const team = document.getElementById('character-team');
+            const cards = [...document.querySelectorAll('#character-grid .character-card')];
+            const count = document.getElementById('character-count');
+            const none = document.getElementById('character-none');
+            const apply = () => {
+                const q = search.value.trim().toLowerCase();
+                let shown = 0;
+                for (const card of cards) {
+                    const show = (q === '' || card.dataset.name.includes(q)) && (team.value === '' || card.dataset.team === team.value);
+                    card.hidden = !show;
+                    if (show) shown++;
+                }
+                count.textContent = `${shown} of ${cards.length}`;
+                none.hidden = shown > 0;
+            };
+            search.addEventListener('input', apply);
+            team.addEventListener('change', apply);
+            apply();
+        })();
+    </script>
+}

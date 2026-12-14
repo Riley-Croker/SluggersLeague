@@ -1,0 +1,93 @@
+@model SchedulePageForEditors
+@{
+    ViewData["Title"] = $"Schedule setup · Season {Model.Season.Number}";
+    var n = Model.Next;
+}
+
+<h1>Season @Model.Season.Number schedule</h1>
+<p class="text-muted small"><a asp-action="Index">‹ Season setup</a> · Add games one at a time; the week or round stays filled in so you can add a whole week in a row.</p>
+
+@if (Model.Teams.Count < 2)
+{
+    <p>This season needs teams first: <a asp-action="Teams" asp-route-number="@Model.Season.Number">add teams</a>.</p>
+    return;
+}
+
+<div class="panel p-3 mb-4">
+    <h2 class="h5">Add a game</h2>
+    <form method="post" asp-action="AddGame" asp-route-number="@Model.Season.Number" class="row g-2 align-items-end" id="add-game">
+        <div asp-validation-summary="All" class="alert alert-danger small col-12"></div>
+        <div class="col-6 col-md-2">
+            <label class="form-label">Stage</label>
+            <select class="form-select" name="Stage" id="stage">
+                <option value="RegularSeason" selected="@(n.Stage == GameStage.RegularSeason)">Regular season</option>
+                <option value="Playoffs" selected="@(n.Stage == GameStage.Playoffs)">Playoffs</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-1 regular"><label class="form-label">Week</label><input class="form-control" type="number" min="1" name="Week" value="@n.Week" /></div>
+        <div class="col-6 col-md-2 playoff">
+            <label class="form-label">Round</label>
+            <select class="form-select" name="PlayoffRound">
+                @foreach (var r in Enum.GetValues<PlayoffRound>()) { <option value="@r" selected="@(n.PlayoffRound == r)">@r</option> }
+            </select>
+        </div>
+        <div class="col-6 col-md-1 playoff"><label class="form-label">Game</label><input class="form-control" type="number" min="1" max="3" name="SeriesGameNumber" value="@(n.SeriesGameNumber ?? 1)" /></div>
+        <div class="col-6 col-md-2"><label class="form-label">Away</label><partial name="_TeamSelect" model='("AwayTeamId", Model.Teams)' /></div>
+        <div class="col-6 col-md-2"><label class="form-label">Home</label><partial name="_TeamSelect" model='("HomeTeamId", Model.Teams)' /></div>
+        <div class="col-6 col-md-2">
+            <label class="form-label">Field</label>
+            <select class="form-select" name="FieldId">
+                <option value="">Home team's field</option>
+                @foreach (var f in Model.Fields) { <option value="@f.Id">@f.Name</option> }
+            </select>
+        </div>
+        <div class="col-6 col-md-1">
+            <label class="form-label">Time</label>
+            <select class="form-select" name="TimeOfDay"><option value="">–</option><option>Day</option><option>Night</option></select>
+        </div>
+        <div class="col-12 col-md-1"><button class="btn btn-warning fw-bold w-100" type="submit">Add</button></div>
+    </form>
+</div>
+
+@foreach (var group in Model.Games.GroupBy(g => (g.Stage, g.Week, g.PlayoffRound)))
+{
+    <h2 class="h6 mt-3">@(group.Key.Stage == GameStage.Playoffs ? $"Playoffs · {group.Key.PlayoffRound}" : $"Week {group.Key.Week}")</h2>
+    <div class="table-wrap">
+        <table class="table table-sm stat-table align-middle">
+            <tbody>
+                @foreach (var g in group)
+                {
+                    <tr>
+                        <td class="text-start">@(g.SeriesGameNumber is { } sg ? $"G{sg} · " : "")@g.AwayTeam.Name @@ @g.HomeTeam.Name</td>
+                        <td class="text-start">@g.Field?.Name@(g.TimeOfDay is { } t ? $" · {t}" : "")</td>
+                        <td>@(g.HomeScore is null ? "–" : $"{g.AwayScore}–{g.HomeScore}")</td>
+                        <td class="text-end">
+                            <a asp-controller="GameEntry" asp-action="Enter" asp-route-id="@g.Id">@(g.HomeScore is null ? "Enter result" : "Edit")</a>
+                            @if (g.HomeScore is null)
+                            {
+                                <form method="post" asp-action="DeleteGame" asp-route-id="@g.Id" class="d-inline ms-3"
+                                      onsubmit="return confirm('Remove this game from the schedule?');">
+                                    <button type="submit" class="btn btn-link btn-sm text-danger p-0">Remove</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        // Show the week box for regular-season games, round and game number for playoffs.
+        const stage = document.getElementById('stage');
+        const sync = () => {
+            const playoffs = stage.value === 'Playoffs';
+            document.querySelectorAll('#add-game .regular').forEach(el => el.hidden = playoffs);
+            document.querySelectorAll('#add-game .playoff').forEach(el => el.hidden = !playoffs);
+        };
+        stage.addEventListener('change', sync);
+        sync();
+    </script>
+}

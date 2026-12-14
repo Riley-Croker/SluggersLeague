@@ -250,11 +250,55 @@ h3 { font-weight: 800; text-transform: uppercase; letter-spacing: .05em; font-si
   max-width: 100%;
 }
 
+/* Home page team cards: the cast-card look plus owner and record lines. */
+.team-card { flex-basis: 8rem; padding-bottom: .4rem; }
+.team-card .team-badge { margin: 1rem 0 .3rem; }
+.team-card small { font-size: .7rem; line-height: 1.15; max-width: 100%; padding: 0 .3rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.team-card-owner { opacity: .75; font-weight: 700; }
+.team-card-record { font-weight: 800; min-height: .8rem; }
+
 @media (max-width: 575px) {
   .hero { padding: 1rem 1rem .5rem; }
   .cast-card { flex-basis: 5.5rem; }
   .cast-card img:not(.portrait) { height: 6.2rem; }
 }
+
+/* ---- Characters page: a grid of cards, filtered by name and team ------------------------- */
+
+.character-filters { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.character-filters .form-control { max-width: 18rem; }
+.character-filters .form-select { max-width: 14rem; }
+
+.character-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: .9rem;
+}
+
+.character-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  background: var(--sl-glossy);
+  border: 4px solid var(--sl-edge);
+  border-radius: 20px;
+  box-shadow: 0 5px 0 var(--sl-yellow-lo);
+  overflow: hidden;
+  color: #18315e;
+  padding-bottom: .5rem;
+  transition: transform .15s;
+}
+.character-card[hidden] { display: none; }
+.character-card:hover { transform: translateY(-4px); text-decoration: none; color: #18315e; }
+
+.character-art { display: flex; align-items: flex-end; justify-content: center; height: 7.5rem; width: 100%; }
+.character-art img:not(.portrait) { max-width: 100%; height: 100%; object-fit: contain; object-position: bottom; padding: .4rem .3rem 0; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .25)); }
+.character-art .portrait { margin-bottom: .8rem; }
+
+.character-name { font-family: var(--sl-display); font-size: .9rem; padding: .25rem .3rem 0; line-height: 1.15; }
+.character-team { font-size: .78rem; font-weight: 700; }
+.character-history { font-size: .72rem; opacity: .75; }
 
 /* ---- Portraits: a picture if we have one, otherwise initials on a colour ----------------- */
 
@@ -524,6 +568,46 @@ a.chip:hover { text-decoration: none; filter: brightness(1.1); }
 
 .chip-yellow { background: var(--sl-glossy); color: #18315e; box-shadow: 0 2px 0 var(--sl-yellow-lo); }
 
+/* ---- Game ratings on the character page: bars beside the name ---------------------------- */
+
+.player-head > div:nth-child(2) { flex: 1 1 auto; min-width: 0; }
+
+.ratings {
+  flex: 0 1 34rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .4rem 1.1rem;
+  align-self: stretch;
+  padding: .6rem .9rem;
+  border-radius: 16px;
+  background: rgba(10, 18, 45, .45);
+}
+.ratings-group h3 { font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--sl-yellow, #ffd23f); margin: 0 0 .3rem; }
+.rating { display: grid; grid-template-columns: 1fr 1.6rem; grid-template-areas: "label value" "bar bar"; align-items: center; column-gap: .4rem; margin-bottom: .3rem; font-size: .74rem; }
+.rating-label { grid-area: label; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .85; }
+.rating-value { grid-area: value; text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+.rating-text { grid-column: 2; text-align: right; font-weight: 800; white-space: nowrap; }
+.rating:has(.rating-text) { grid-template-columns: 1fr auto; grid-template-areas: "label value"; }
+.rating-bar { grid-area: bar; height: .4rem; border-radius: 999px; background: #243766; overflow: hidden; }
+.rating-bar > span { display: block; height: 100%; border-radius: inherit; background: #6fa8ff; }
+.rating-bar > span.hi { background: var(--sl-yellow, #ffd23f); }
+.rating-bar > span.lo { background: #f06b6b; }
+.ratings-source { grid-column: 1 / -1; font-size: .68rem; opacity: .6; }
+
+.chemistry { display: grid; gap: .45rem; }
+.chemistry-row { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+.chemistry-label { font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; margin-right: .3rem; min-width: 8.5rem; }
+.chem-good { color: #7fe0a0; }
+.chem-bad { color: #f08a8a; }
+
+@media (max-width: 991px) {
+  .player-head { flex-wrap: wrap; }
+  .ratings { flex: 1 1 100%; }
+}
+@media (max-width: 575px) {
+  .ratings { grid-template-columns: 1fr; }
+}
+
 /* ---- Roster list on the team page --------------------------------------------------------- */
 
 .roster { list-style: none; padding: 0; margin: 0; }
@@ -560,3 +644,58 @@ a.chip:hover { text-decoration: none; filter: brightness(1.1); }
 .form-control::placeholder { color: var(--sl-ink-dim); }
 
 .text-danger { color: var(--sl-bad) !important; }
+
+/* ---- Sortable tables: the headers are buttons; an arrow shows the current sort ---------- */
+
+.sortable thead th { cursor: default; }
+
+.sortable thead th button {
+  all: unset;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  border-radius: 6px;
+}
+
+.sortable thead th button:hover { color: #fff; }
+.sortable thead th button:focus-visible { outline: 2px solid var(--sl-yellow); outline-offset: 2px; }
+.sortable thead th button::after { content: "↕"; opacity: .35; font-size: .85em; }
+.sortable thead th[aria-sort] { color: var(--sl-gold-text); }
+.sortable thead th[aria-sort="ascending"] button::after { content: "▲"; opacity: 1; }
+.sortable thead th[aria-sort="descending"] button::after { content: "▼"; opacity: 1; }
+
+/* Under the minimum at-bats / innings: still shown, but dimmed and ranked after qualifiers. */
+.stat-table td.unqualified { opacity: .45; }
+
+/* ==== Editor pages ========================================================================= */
+
+.sign-in-panel { max-width: 28rem; }
+.editor-sign-in { display: inline-block; margin-top: .35rem; color: rgba(255, 255, 255, .45); font-size: .8rem; }
+.editor-sign-in:hover { color: var(--sl-yellow); }
+.editor-link { color: var(--sl-yellow) !important; }
+.game-card-links { display: inline-flex; gap: .75rem; }
+.game-card-links .editor-action { color: var(--sl-yellow); }
+
+/* Enter a game: compact number boxes so a whole stat line fits across. */
+.entry-table input[type="number"], .entry-table input.ip {
+  width: 3.1rem;
+  padding: .15rem .25rem;
+  border: 1px solid var(--sl-edge);
+  border-radius: 6px;
+  background: var(--sl-night);
+  color: #fff;
+  text-align: center;
+  -moz-appearance: textfield;
+}
+.entry-table input::-webkit-outer-spin-button,
+.entry-table input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.entry-table input:focus { outline: 2px solid var(--sl-yellow); outline-offset: 0; }
+.entry-table select { width: 4.2rem; padding: .1rem 1.2rem .1rem .3rem; }
+.entry-table td, .entry-table th { vertical-align: middle; }
+.entry-table .group-start { border-left: 2px solid var(--sl-edge); }
+.entry-table tr.not-played td:not(:first-child), .entry-table tr.not-played th { opacity: .4; }
+.entry-upload input[type="file"] { background: var(--sl-night); }
+
+/* The validation summary is always in the page; only show it when it has errors in it. */
+.validation-summary-valid { display: none; }

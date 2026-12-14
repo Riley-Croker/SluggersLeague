@@ -1,0 +1,6 @@
+@model (string Name, IReadOnlyList<Character> Characters)
+@* A required character dropdown. Typing a name while it's focused jumps to it. *@
+<select class="form-select" name="@Model.Name" required>
+    <option value="">Choose…</option>
+    @foreach (var c in Model.Characters) { <option value="@c.Id">@c.Name</option> }
+</select>

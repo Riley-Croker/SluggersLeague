@@ -25,12 +25,15 @@ Every full-size render is a see-through PNG at most 400px, so it sits on the dar
 - The main characters' official art came on white; the white was cut away from the edges in
   (white inside the character, like eyes and gloves, was kept).
 - Colour variants have no artwork of their own, so each is its base character's render with the
-  main colour swapped: Yoshis from Yoshi, Kritters from Kritter, Toads from Toad (spots), Shy
+  main colour swapped: Yoshis from Yoshi (his Mario Superstar Baseball fielding artwork,
+  `Mario baseball yoshi.jpg`, cut out the same way), Kritters from Kritter, Toads from Toad (spots), Shy
   Guys from Shy Guy (robe), Red Koopa from Green Koopa, Green Parakoopa from Red Parakoopa,
   Magikoopas from Blue Magikoopa, Piantas from Blue Pianta, Nokis from Noki, Dry Bones colours
   from Dry Bones.
 - Boomerang Bro and Fire Bro use their own Mario Kart Tour artwork (`MKT Artwork
   BoomerangBro.png`, `MKT Artwork FireBro.png`): a recoloured Hammer Bro would hold a hammer.
+- Donkey Kong uses his Mario Superstar Baseball pitching artwork (`MarioSB DK.jpg`), white cut
+  away the same way, so he is shown playing baseball.
 
 To replace one, drop in a see-through PNG with the same name.
 
@@ -50,7 +53,6 @@ fireballs, rookies, smarts, monkeys, muscles, monsters (season 1 also: wilds, kn
 - `baby-peach` (Baby Peach)
 - `birdo` (Birdo)
 - `black-mii` (Black Mii)
-- `black-yoshi` (Black Yoshi)
 - `blooper` (Blooper)
 - `blue-dry-bones` (Blue Dry Bones)
 - `blue-kritter` (Blue Kritter)
@@ -119,7 +121,6 @@ fireballs, rookies, smarts, monkeys, muscles, monsters (season 1 also: wilds, kn
 - `waluigi` (Waluigi)
 - `wario` (Wario)
 - `white-mii` (White Mii)
-- `white-yoshi` (White Yoshi)
 - `wiggler` (Wiggler)
 - `yellow-magikoopa` (Yellow Magikoopa)
 - `yellow-mii` (Yellow Mii)

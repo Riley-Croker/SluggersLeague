@@ -38,6 +38,12 @@ public class Game
     public int? HomeScore { get; set; }
     public int? AwayScore { get; set; }
 
+    /// <summary>
+    /// The real score wasn't kept, only the winner and the margin (three season 1 games,
+    /// pieced together from the league chat), so it's stored as a shutout by that margin.
+    /// </summary>
+    public bool IsScoreEstimated { get; set; }
+
     public int? FieldId { get; set; }
     public Field? Field { get; set; }
 
@@ -46,7 +52,7 @@ public class Game
     public DateTime? PlayedAt { get; set; }
 
     /// <summary>The editor who entered it (null for imported games).</summary>
-    public int? EnteredByUserId { get; set; }
+    public string? EnteredByUserId { get; set; }
 
     public List<StatLine> StatLines { get; set; } = [];
 }

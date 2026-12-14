@@ -8,11 +8,18 @@
     StatTable Table(BoxSide side)
     {
         var rows = side.Lines.Select(l => new StatTableRow(
-            l.Character.Name, Url.Action("Show", "Players", new { id = l.CharacterId }), l.Position,
+            l.Character.Name, Url.Action("Show", "Characters", new { id = l.CharacterId }), l.Position,
             StatTotals.Of([l]), g.Season.InningsPerGame, Portrait: l.Character.Name)).ToList();
         rows.Add(new StatTableRow("Totals", null, null, side.Totals, g.Season.InningsPerGame, IsTotal: true));
         return new StatTable(rows, IsGameLine: true, FirstColumn: side.Team.Name);
     }
+}
+
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <div class="text-end mb-2">
+        <a class="btn btn-sm btn-outline-warning" asp-controller="GameEntry" asp-action="Enter" asp-route-id="@g.Id">Edit this result</a>
+    </div>
 }
 
 <div class="stadium">
@@ -34,7 +41,7 @@
                     <partial name="_TeamBadge" model='new TeamBadge(side.Team, "sm")' />
                     <span>
                         <a asp-controller="Teams" asp-action="Show" asp-route-id="@side.Team.Id">@side.Team.Name</a>
-                        <span class="owner d-block">@side.Team.Owner?.Name@(side == Model.Home ? " · home" : "")</span>
+                        <span class="owner d-block">@side.Team.Owner?.Name@(side == Model.Home && g.Season.Number != 1 ? " · home" : "")</span>
                     </span>
                     <span class="scoreboard-score">@(side.Score?.ToString() ?? "–")</span>
                 </div>
@@ -43,6 +50,22 @@
     </div>
 </div>
 
+@if (g.IsScoreEstimated)
+{
+    <p class="small text-muted">
+        Only the winner and the margin of this game were kept, so the score is shown as a shutout by that margin.
+    </p>
+}
+@if (Model.Away.Lines.Count == 0 && Model.Home.Lines.Count == 0)
+{
+    <p class="text-muted">
+        @(g.Season.Number == 1
+            ? "Season 1 kept only season totals, so its games have no box scores. Nobody recorded who was home, either."
+            : "No box score was entered for this game.")
+    </p>
+}
+else
+{
 <div class="row g-4">
     @foreach (var side in new[] { Model.Away, Model.Home })
     {
@@ -59,3 +82,4 @@
         </section>
     }
 </div>
+}

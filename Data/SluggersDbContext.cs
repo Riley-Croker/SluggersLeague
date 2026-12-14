@@ -17,6 +17,7 @@ public class SluggersDbContext(DbContextOptions<SluggersDbContext> options) : Db
     public DbSet<Team> Teams => Set<Team>();
     public DbSet<Character> Characters => Set<Character>();
     public DbSet<CharacterAlias> CharacterAliases => Set<CharacterAlias>();
+    public DbSet<CharacterRatings> CharacterRatings => Set<CharacterRatings>();
     public DbSet<Game> Games => Set<Game>();
     public DbSet<StatLine> StatLines => Set<StatLine>();
     public DbSet<RosterMove> RosterMoves => Set<RosterMove>();
@@ -56,17 +57,27 @@ public class SluggersDbContext(DbContextOptions<SluggersDbContext> options) : Db
         modelBuilder.Entity<Field>().HasIndex(f => f.Name).IsUnique();
         modelBuilder.Entity<Character>().HasIndex(c => c.Name).IsUnique();
         modelBuilder.Entity<CharacterAlias>().HasIndex(a => a.Alias).IsUnique();
+        modelBuilder.Entity<CharacterRatings>(e =>
+        {
+            e.HasKey(r => r.CharacterId);
+            e.HasOne(r => r.Character).WithOne(c => c.Ratings).HasForeignKey<CharacterRatings>(r => r.CharacterId)
+                .OnDelete(DeleteBehavior.Cascade);
+            e.Property(r => r.GoodChemistry).HasMaxLength(1000);
+            e.Property(r => r.BadChemistry).HasMaxLength(1000);
+        });
 
         modelBuilder.Entity<Team>(e =>
         {
             // One "Monsters" per season, but the name can recur in another season.
             e.HasIndex(t => new { t.SeasonId, t.Name }).IsUnique();
+            e.HasOne(t => t.FaceCharacter).WithMany().HasForeignKey(t => t.FaceCharacterId).OnDelete(DeleteBehavior.SetNull);
             e.ToTable(t => t.HasCheckConstraint("ck_teams_playoff_seed", "playoff_seed >= 1"));
         });
 
         modelBuilder.Entity<Editor>(e =>
         {
             e.HasKey(x => x.UserId);
+            e.Property(x => x.UserId).HasMaxLength(36);
             // The id comes from common.users, so the database must not generate it.
             e.Property(x => x.UserId).ValueGeneratedNever();
         });
@@ -78,6 +89,7 @@ public class SluggersDbContext(DbContextOptions<SluggersDbContext> options) : Db
             e.HasOne(g => g.HomeTeam).WithMany().HasForeignKey(g => g.HomeTeamId);
             e.HasOne(g => g.AwayTeam).WithMany().HasForeignKey(g => g.AwayTeamId);
             e.HasOne<Editor>().WithMany().HasForeignKey(g => g.EnteredByUserId);
+            e.Property(g => g.EnteredByUserId).HasMaxLength(36);
 
             e.HasIndex(g => new { g.SeasonId, g.Week });
 

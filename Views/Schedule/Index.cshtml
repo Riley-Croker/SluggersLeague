@@ -12,6 +12,10 @@
             : "No games scheduled yet.")
     </p>
 }
+else if (Model.Season.Number == 1)
+{
+    <partial name="_Season1Note" />
+}
 
 @foreach (var group in Model.Games.GroupBy(g => (g.Stage, g.Week, g.PlayoffRound)))
 {

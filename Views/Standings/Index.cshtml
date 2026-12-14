@@ -11,4 +11,5 @@
 else
 {
     <partial name="_StandingsTable" model="Model.Rows" />
+    @if (Model.Season.Number == 1) { <partial name="_Season1Note" /> }
 }

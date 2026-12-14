@@ -26,6 +26,60 @@ public static class LeagueHistory
         new("Fireballs", "Brett", null, null),
     ];
 
+    /// <summary>A season 1 summary line the season 2 sheet left out.</summary>
+    public record Season1Line(
+        string Team, string Character, string NameInSheet, string Position,
+        int AB, int H, int RBI, int HR, int GIDP, int OutsPitched, int ER, int DP, int Errors, int BuddyJumps);
+
+    /// <summary>
+    /// Season 1's owner Miis. The season 2 sheet's copy of season 1 dropped them; these lines
+    /// are from the original season 1 database ("ASS Stat Database.xlsx", Player Stats tab).
+    /// The sheet names each Mii after a person, not a colour. The colours are guesses from the
+    /// Mii chemistry chart (Riley, 14 Dec 2026): each is the colour with good chemistry
+    /// with most of that team. Isaiah's Mii has 1 run earned but no innings, so it's left out.
+    /// (That file also leaves Baby Mario without a team: he played for Isaiah's Eggs, then was
+    /// dropped for Baby Peach, so the sheet's Eggs line for him is right.)
+    /// </summary>
+    public static readonly Season1Line[] Season1Miis =
+    [
+        new("Monsters",  "Black Mii",      "Bear Mii",    "CF", AB: 14, H: 5, RBI: 1, HR: 0, GIDP: 1, OutsPitched: 0, ER: 0, DP: 1, Errors: 1, BuddyJumps: 0), // Bowser
+        new("Monkeys",   "Light Blue Mii", "Riley Mii",   "1B", AB: 9,  H: 5, RBI: 0, HR: 0, GIDP: 1, OutsPitched: 0, ER: 0, DP: 0, Errors: 1, BuddyJumps: 0), // Funky, Tiny
+        new("Eggs",      "Pink Mii",       "Isaiah Mii",  "SS", AB: 12, H: 5, RBI: 3, HR: 0, GIDP: 2, OutsPitched: 0, ER: 0, DP: 3, Errors: 0, BuddyJumps: 0), // Toad, Toadette, Baby Peach
+        new("Bows",      "White Mii",      "Masyn Mii",   "C",  AB: 10, H: 6, RBI: 1, HR: 0, GIDP: 1, OutsPitched: 0, ER: 0, DP: 0, Errors: 0, BuddyJumps: 0), // Boo, King Boo
+        new("Knights",   "Orange Mii",     "Ryan Mii",    "RF", AB: 10, H: 3, RBI: 1, HR: 0, GIDP: 0, OutsPitched: 0, ER: 0, DP: 0, Errors: 0, BuddyJumps: 2), // Daisy, Baby Daisy
+        new("Muscles",   "Purple Mii",     "Mao Zedong",  "1B", AB: 11, H: 3, RBI: 1, HR: 0, GIDP: 0, OutsPitched: 4, ER: 1, DP: 0, Errors: 0, BuddyJumps: 0), // Waluigi
+        new("Wilds",     "Green Mii",      "Scooby Doo",  "C",  AB: 10, H: 4, RBI: 0, HR: 0, GIDP: 2, OutsPitched: 0, ER: 0, DP: 0, Errors: 0, BuddyJumps: 0), // Koopas, Goomba, Kritter
+    ];
+
+    public record Season1Game(int Week, string Away, string Home, int AwayScore, int HomeScore, bool Estimated = false);
+
+    /// <summary>
+    /// Season 1's games, from the league chat (Riley, 14 Dec 2026). Nobody recorded who was
+    /// home, so the team named first in the chat is listed as away. The three estimated games
+    /// only appear in the week 1 standings post (record and run differential): the winner and
+    /// margin are known, so they're stored as shutouts by that margin. These 14 games are the
+    /// whole season as far as anyone recorded it: the season 1 database's Standings tab and its
+    /// innings totals stop at the same point. The posts disagree with each other by 2 runs
+    /// (Isaiah +15 after week 1, but his opponents' margins only add up to +13).
+    /// </summary>
+    public static readonly Season1Game[] Season1Games =
+    [
+        new(1, "Fireballs", "Knights", 12, 9),   // "FIRST GAME in ASS history"
+        new(1, "Fireballs", "Bows", 4, 2),
+        new(1, "Monsters", "Monkeys", 1, 7),
+        new(1, "Wilds", "Muscles", 8, 4),
+        new(1, "Muscles", "Monkeys", 7, 2),
+        new(1, "Monsters", "Wilds", 13, 0, Estimated: true),
+        new(1, "Eggs", "Bows", 3, 0, Estimated: true),
+        new(1, "Eggs", "Knights", 10, 0, Estimated: true),
+        new(2, "Fireballs", "Eggs", 12, 2),
+        new(2, "Bows", "Knights", 18, 7),
+        new(2, "Monkeys", "Wilds", 10, 15),      // "Battle of the monkeys"
+        new(2, "Muscles", "Monsters", 5, 11),
+        new(2, "Fireballs", "Muscles", 13, 1),
+        new(2, "Monsters", "Eggs", 10, 1),
+    ];
+
     /// <summary>
     /// Season 2, from the Standings and Current Rosters tabs. Seeds are from the playoff
     /// bracket on the Schedule Results tab (the Left division finished in a 3-way 5–5 tie).

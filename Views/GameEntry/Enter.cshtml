@@ -1,0 +1,176 @@
+@model GameEntryPage
+@{
+    var g = Model.Game;
+    var f = Model.Form;
+    ViewData["Title"] = $"Enter {g.AwayTeam.Name} @ {g.HomeTeam.Name}";
+    var when = g.Week is { } w ? $"Week {w}" : $"{g.PlayoffRound} game {g.SeriesGameNumber}";
+
+    // Number columns, in box-score order: (field name, heading, tooltip).
+    var batting = new[] {
+        ("AtBats", "AB", "At-bats"), ("Hits", "H", "Hits"), ("Doubles", "2B", "Doubles"), ("Triples", "3B", "Triples"),
+        ("HomeRuns", "HR", "Home runs"), ("Runs", "R", "Runs"), ("RunsBattedIn", "RBI", "Runs batted in"),
+        ("Walks", "BB", "Walks"), ("Strikeouts", "K", "Strikeouts"), ("GroundedIntoDoublePlays", "GIDP", "Grounded into double plays") };
+    var pitching = new[] {
+        ("EarnedRuns", "ER", "Earned runs"), ("WalksHitsAllowed", "WHA", "Walks + hits allowed"), ("PitchingStrikeouts", "PK", "Strikeouts pitched") };
+    var fielding = new[] {
+        ("DoublePlays", "DP", "Double plays turned"), ("TriplePlays", "TP", "Triple plays turned"), ("Errors", "E", "Errors"),
+        ("BuddyJumps", "BJ", "Buddy jumps"), ("Assists", "A", "Assists"), ("ItemErrors", "IE", "Item errors") };
+    string[] positions = ["", "P", "SP", "C", "1B", "2B", "3B", "SS", "LF", "CF", "RF"];
+
+    static int Value(EntryLine r, string field) => (int)typeof(EntryLine).GetProperty(field)!.GetValue(r)!;
+}
+
+<h1 class="h2">@(Model.HasResult ? "Edit result" : "Enter result")</h1>
+<p class="text-muted">Season @g.Season.Number · @when · @g.AwayTeam.Name @@ @g.HomeTeam.Name</p>
+
+<form method="post" enctype="multipart/form-data" asp-action="Enter" asp-route-id="@g.Id" id="entry-form">
+    <div asp-validation-summary="All" class="alert alert-danger small"></div>
+
+    @if (Model.Notes.Count > 0)
+    {
+        <div class="alert alert-warning small">
+            <strong>Filled in from the tracker file. Check these before saving:</strong>
+            <ul class="mb-0">@foreach (var n in Model.Notes) { <li>@n</li> }</ul>
+        </div>
+    }
+
+    <div class="panel p-3 mb-3 entry-upload">
+        <label for="trackerFile" class="form-label fw-bold">Fill from a stat tracker file</label>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <input type="file" id="trackerFile" name="trackerFile" accept=".xlsx" class="form-control" style="max-width: 28rem" />
+            <button type="submit" class="btn btn-outline-light" formaction="@Url.Action("Upload", new { id = g.Id })" formnovalidate>Fill from file</button>
+        </div>
+        <div class="form-text">The .xlsx in the tracker's <code>output</code> folder. This only fills in the form below; nothing is saved until you press Save.</div>
+    </div>
+
+    <div class="panel p-3 mb-3">
+        <div class="row g-3 align-items-end">
+            <div class="col-6 col-md-2">
+                <label class="form-label" for="AwayScore">@g.AwayTeam.Name</label>
+                <input class="form-control" type="number" min="0" max="99" id="AwayScore" name="AwayScore" value="@f.AwayScore" />
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label" for="HomeScore">@g.HomeTeam.Name (home)</label>
+                <input class="form-control" type="number" min="0" max="99" id="HomeScore" name="HomeScore" value="@f.HomeScore" />
+            </div>
+            <div class="col-12 col-md-3">
+                <label class="form-label" for="FieldId">Field</label>
+                <select class="form-select" id="FieldId" name="FieldId">
+                    <option value="">–</option>
+                    @foreach (var field in Model.Fields)
+                    {
+                        <option value="@field.Id" selected="@(field.Id == f.FieldId)">@field.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label" for="TimeOfDay">Day or night</label>
+                <select class="form-select" id="TimeOfDay" name="TimeOfDay">
+                    <option value="">–</option>
+                    <option value="Day" selected="@(f.TimeOfDay == TimeOfDay.Day)">Day</option>
+                    <option value="Night" selected="@(f.TimeOfDay == TimeOfDay.Night)">Night</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label" for="PlayedAt">Played on</label>
+                <input class="form-control" type="date" id="PlayedAt" name="PlayedAt" value="@f.PlayedAt?.ToString("yyyy-MM-dd")" />
+            </div>
+        </div>
+    </div>
+
+    <p class="small text-muted">
+        Tick who played. Innings are written baseball-style: <strong>4.1</strong> is 4⅓, <strong>4.2</strong> is 4⅔.
+        Leave innings blank for anyone who didn't pitch. Pick one <strong>W</strong> (winning team) and one <strong>L</strong> (losing team).
+    </p>
+
+    @foreach (var (key, team, rows) in new[] { ("Away", g.AwayTeam, f.Away), ("Home", g.HomeTeam, f.Home) })
+    {
+        <h2 class="h5 mt-4">@team.Name</h2>
+        <div class="table-wrap entry-wrap">
+            <table class="table table-sm stat-table entry-table">
+                <thead>
+                    <tr>
+                        <th title="Played">✓</th><th class="text-start">Character</th><th>Pos</th>
+                        @foreach (var c in batting) { <th title="@c.Item3">@c.Item2</th> }
+                        <th class="group-start" title="Innings pitched">IP</th>
+                        @foreach (var c in pitching) { <th title="@c.Item3">@c.Item2</th> }
+                        <th title="Winning pitcher">W</th><th title="Losing pitcher">L</th>
+                        @foreach (var c in fielding) { <th title="@c.Item3" class="@(c.Item1 == "DoublePlays" ? "group-start" : null)">@c.Item2</th> }
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (var i = 0; i < rows.Count; i++)
+                    {
+                        var r = rows[i];
+                        var p = $"{key}[{i}]";
+                        <tr class="@(r.Played ? null : "not-played")">
+                            <td>
+                                <input type="hidden" name="@(p + ".CharacterId")" value="@r.CharacterId" />
+                                <input type="hidden" name="@(p + ".Name")" value="@r.Name" />
+                                <input type="checkbox" class="form-check-input played" name="@(p + ".Played")" value="true" checked="@r.Played" aria-label="@r.Name played" />
+                                <input type="hidden" name="@(p + ".Played")" value="false" />
+                            </td>
+                            <th scope="row" class="text-start">
+                                <span class="who"><partial name="_Portrait" model='new Portrait(r.Name, Size: "xs")' /> @r.Name</span>
+                            </th>
+                            <td>
+                                <select name="@(p + ".Position")" class="form-select form-select-sm" aria-label="@r.Name position">
+                                    @foreach (var pos in positions) { <option value="@pos" selected="@(pos == (r.Position ?? ""))">@pos</option> }
+                                </select>
+                            </td>
+                            @foreach (var c in batting)
+                            {
+                                <td><input type="number" min="0" max="99" name="@(p + "." + c.Item1)" value="@Value(r, c.Item1)" aria-label="@r.Name @c.Item3" /></td>
+                            }
+                            <td class="group-start"><input type="text" inputmode="decimal" class="ip" name="@(p + ".Innings")" value="@r.Innings" placeholder="–" aria-label="@r.Name innings pitched" /></td>
+                            @foreach (var c in pitching)
+                            {
+                                <td><input type="number" min="0" max="99" name="@(p + "." + c.Item1)" value="@Value(r, c.Item1)" aria-label="@r.Name @c.Item3" /></td>
+                            }
+                            <td><input type="radio" class="form-check-input" name="WinningCharacterId" value="@r.CharacterId" checked="@(f.WinningCharacterId == r.CharacterId)" aria-label="@r.Name winning pitcher" /></td>
+                            <td><input type="radio" class="form-check-input" name="LosingCharacterId" value="@r.CharacterId" checked="@(f.LosingCharacterId == r.CharacterId)" aria-label="@r.Name losing pitcher" /></td>
+                            @foreach (var c in fielding)
+                            {
+                                <td class="@(c.Item1 == "DoublePlays" ? "group-start" : null)"><input type="number" min="0" max="99" name="@(p + "." + c.Item1)" value="@Value(r, c.Item1)" aria-label="@r.Name @c.Item3" /></td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    <div class="d-flex flex-wrap gap-2 mt-4">
+        <button type="submit" class="btn btn-warning fw-bold px-4">Save result</button>
+        @if (Model.HasResult)
+        {
+            <a class="btn btn-outline-light" asp-controller="Games" asp-action="Show" asp-route-id="@g.Id">Cancel</a>
+        }
+        else
+        {
+            <a class="btn btn-outline-light" asp-controller="Schedule" asp-action="Index" asp-route-season="@g.Season.Number">Cancel</a>
+        }
+    </div>
+</form>
+
+@if (Model.HasResult)
+{
+    <form method="post" asp-action="Clear" asp-route-id="@g.Id" class="mt-4"
+          onsubmit="return confirm('Remove this game\'s score and every stat line? The game stays on the schedule as unplayed.');">
+        <button type="submit" class="btn btn-outline-danger btn-sm">Clear this result</button>
+    </form>
+}
+
+@section Scripts {
+    <script>
+        // Typing a number into an unticked row ticks it; unticked rows are greyed out.
+        document.querySelectorAll('.entry-table tbody tr').forEach(row => {
+            const box = row.querySelector('.played');
+            const sync = () => row.classList.toggle('not-played', !box.checked);
+            box.addEventListener('change', sync);
+            row.addEventListener('input', e => {
+                if (e.target !== box && e.target.type !== 'radio' && e.target.value && e.target.value !== '0') { box.checked = true; sync(); }
+            });
+        });
+    </script>
+}

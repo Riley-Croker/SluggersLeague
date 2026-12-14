@@ -42,7 +42,7 @@ public static class ReferenceData
         (int Id, string Name, int? Speed)[] characters =
         [
             (1, "Baby Daisy", 60), (2, "Baby DK", 40), (3, "Baby Luigi", 80), (4, "Baby Mario", 80),
-            (5, "Baby Peach", 60), (6, "Birdo", 50), (7, "Black Mii", null), (8, "Black Yoshi", null),
+            (5, "Baby Peach", 60), (6, "Birdo", 50), (7, "Black Mii", null),
             (9, "Blooper", 50), (10, "Blue Dry Bones", 50), (11, "Blue Kritter", 35), (12, "Blue Magikoopa", 20),
             (13, "Blue Mii", 60), (14, "Noki", 70), (15, "Blue Pianta", 20), (16, "Blue Shy Guy", 45),
             (17, "Blue Toad", 70), (18, "Blue Yoshi", 80), (19, "Boo", 44), (20, "Boomerang Bro", 30),
@@ -60,7 +60,7 @@ public static class ReferenceData
             (65, "Red Noki", 70), (66, "Red Parakoopa", 52), (67, "Red Pianta", 20), (68, "Toad", 70),
             (69, "Red Yoshi", 80), (70, "Shy Guy", 45), (71, "Tiny Kong", 55), (72, "Toadette", 80),
             (73, "Toadsworth", 35), (74, "Waluigi", 50), (75, "Wario", 40), (76, "White Mii", null),
-            (77, "White Yoshi", null), (78, "Wiggler", 75), (79, "Yellow Magikoopa", 20), (80, "Yellow Mii", 60),
+            (78, "Wiggler", 75), (79, "Yellow Magikoopa", 20), (80, "Yellow Mii", 60),
             (81, "Yellow Pianta", 25), (82, "Yellow Shy Guy", 55), (83, "Yellow Toad", 70), (84, "Yellow Yoshi", 75),
             (85, "Yoshi", 90),
         ];

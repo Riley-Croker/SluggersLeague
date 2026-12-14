@@ -1,0 +1,50 @@
+@model SeasonSetupPage
+@{ ViewData["Title"] = "Season setup"; }
+
+<h1>Season setup</h1>
+
+<div class="panel p-3 mb-4">
+    <h2 class="h5">Start a new season</h2>
+    <form method="post" asp-action="Create" class="d-flex flex-wrap gap-3 align-items-center"
+          onsubmit="return confirm('Create season @((Model.Seasons.FirstOrDefault().Season?.Number ?? 0) + 1)?');">
+        <label class="form-check mb-0">
+            <input class="form-check-input" type="checkbox" name="copyTeams" value="true" checked />
+            <span class="form-check-label">Start with last season's teams (names, owners, divisions, home fields)</span>
+        </label>
+        <input type="hidden" name="copyTeams" value="false" />
+        <button type="submit" class="btn btn-warning fw-bold">Create season @((Model.Seasons.FirstOrDefault().Season?.Number ?? 0) + 1)</button>
+    </form>
+</div>
+
+<div class="table-wrap">
+    <table class="table stat-table align-middle">
+        <thead><tr><th class="text-start">Season</th><th>Teams</th><th>Games</th><th>Played</th><th class="text-start">Status and innings</th><th class="text-start">Set up</th></tr></thead>
+        <tbody>
+            @foreach (var (s, teams, games, played) in Model.Seasons)
+            {
+                <tr>
+                    <th scope="row" class="text-start">Season @s.Number</th>
+                    <td>@teams</td><td>@games</td><td>@played</td>
+                    <td class="text-start">
+                        <form method="post" asp-action="Update" asp-route-id="@s.Id" class="d-flex gap-2 align-items-center">
+                            <select class="form-select form-select-sm w-auto" name="status" aria-label="Season @s.Number status">
+                                @foreach (var status in Enum.GetValues<SeasonStatus>())
+                                {
+                                    <option value="@status" selected="@(status == s.Status)">@status</option>
+                                }
+                            </select>
+                            <input class="form-control form-control-sm" style="width: 4.5rem" type="number" min="1" max="12" name="inningsPerGame"
+                                   value="@s.InningsPerGame" aria-label="Innings per game" title="Innings per game (scales ERA)" />
+                            <button type="submit" class="btn btn-sm btn-outline-light">Save</button>
+                        </form>
+                    </td>
+                    <td class="text-start">
+                        <a asp-action="Teams" asp-route-number="@s.Number">Teams</a> ·
+                        <a asp-action="Schedule" asp-route-number="@s.Number">Schedule</a> ·
+                        <a asp-controller="RosterMoves" asp-action="Index" asp-route-season="@s.Number">Rosters</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

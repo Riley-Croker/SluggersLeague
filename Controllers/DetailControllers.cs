@@ -68,7 +68,7 @@ public class TeamsController(SluggersDbContext db, LeagueService league) : Contr
             .ToList();
 
         var playerRows = lines.GroupBy(l => l.CharacterId)
-            .Select(g => new StatTableRow(g.First().Character.Name, Url.Action("Show", "Players", new { id = g.Key }),
+            .Select(g => new StatTableRow(g.First().Character.Name, Url.Action("Show", "Characters", new { id = g.Key }),
                 null, StatTotals.Of(g), season.InningsPerGame, Portrait: g.First().Character.Name))
             .OrderBy(r => r.Label).ToList();
         playerRows.Add(new StatTableRow("Team total", null, null, StatTotals.Of(lines), season.InningsPerGame, IsTotal: true));
@@ -89,82 +89,6 @@ public class TeamsController(SluggersDbContext db, LeagueService league) : Contr
                 .OrderBy(m => m.Week).ThenBy(m => m.Date).ThenBy(m => m.Id)
                 .ToListAsync(ct),
         });
-    }
-}
-
-[Route("players")]
-public class PlayersController(SluggersDbContext db, LeagueService league) : Controller
-{
-    [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken ct)
-    {
-        var lines = await db.StatLines.AsNoTracking().Include(l => l.Character).Include(l => l.Season)
-            .ToListAsync(ct);
-        var current = await CurrentTeamsAsync(ct);
-
-        var players = lines.GroupBy(l => l.CharacterId)
-            .Select(g => new PlayerListItem(
-                g.First().Character,
-                string.Join(", ", g.Select(l => l.Season.Number).Distinct().Order()),
-                current.GetValueOrDefault(g.Key)?.Name,
-                StatTotals.Of(g)))
-            .OrderBy(p => p.Character.Name).ToList();
-        return View(new PlayersPage { Players = players });
-    }
-
-    [HttpGet("{id:int}")]
-    public async Task<IActionResult> Show(int id, CancellationToken ct)
-    {
-        var character = await db.Characters.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id, ct);
-        if (character is null) return NotFound();
-
-        var lines = await db.StatLines.AsNoTracking()
-            .Include(l => l.Season).Include(l => l.Team)
-            .Include(l => l.Game!).ThenInclude(g => g.HomeTeam)
-            .Include(l => l.Game!).ThenInclude(g => g.AwayTeam)
-            .Where(l => l.CharacterId == id)
-            .AsSplitQuery()
-            .ToListAsync(ct);
-
-        // One row per season and team; a season split between teams also gets a total row.
-        var rows = new List<StatTableRow>();
-        foreach (var season in lines.GroupBy(l => l.SeasonId).Select(g => (Season: g.First().Season, Lines: g.ToList()))
-                     .OrderBy(s => s.Season.Number))
-        {
-            // Group by id: no-tracking queries give every line its own Team object.
-            var byTeam = season.Lines.GroupBy(l => l.TeamId)
-                .OrderBy(g => g.Min(l => l.Game?.PlayedAt ?? DateTime.MinValue)).ToList();
-            foreach (var team in byTeam)
-                rows.Add(new StatTableRow($"Season {season.Season.Number}",
-                    Url.Action("Show", "Teams", new { id = team.Key }), team.First().Team.Name,
-                    StatTotals.Of(team), season.Season.InningsPerGame));
-            if (byTeam.Count > 1)
-                rows.Add(new StatTableRow($"Season {season.Season.Number}", null, "all teams",
-                    StatTotals.Of(season.Lines), season.Season.InningsPerGame, IsTotal: true));
-        }
-        if (lines.Count > 0)
-            rows.Add(new StatTableRow("Career", null, null, StatTotals.Of(lines), IsTotal: true));
-
-        return View(new PlayerPage
-        {
-            Character = character,
-            CurrentTeam = (await CurrentTeamsAsync(ct)).GetValueOrDefault(id),
-            Seasons = new StatTable(rows, FirstColumn: "Season"),
-            GameLog = lines.Where(l => l.Game is not null)
-                .OrderBy(l => l.Season.Number).ThenBy(l => l.Game!.Stage).ThenBy(l => l.Game!.Week)
-                .ThenBy(l => l.Game!.PlayedAt).ThenBy(l => l.GameId).ToList(),
-        });
-    }
-
-    /// <summary>Character id → team they're on in the latest season with anything recorded.</summary>
-    private async Task<Dictionary<int, Team>> CurrentTeamsAsync(CancellationToken ct)
-    {
-        var season = await league.FindSeasonAsync(null, ct);
-        if (season is null) return [];
-        var teams = await db.Teams.AsNoTracking().Where(t => t.SeasonId == season.Id).ToDictionaryAsync(t => t.Id, ct);
-        return (await league.RostersAsync(season.Id, ct))
-            .SelectMany(r => r.Value.Select(c => (c.Id, Team: teams[r.Key])))
-            .ToDictionary(x => x.Id, x => x.Team);
     }
 }
 

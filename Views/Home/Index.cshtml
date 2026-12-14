@@ -1,5 +1,6 @@
 @model HomePage
 @inject ArtService Art
+@inject TeamBadges Badges
 @{
     ViewData["Title"] = $"Season {Model.Season.Number}";
     var latest = Model.LatestGames.FirstOrDefault();
@@ -13,22 +14,43 @@
         </div>
         <partial name="_SeasonPicker" model="Model" />
     </div>
-    <div class="hero-cast" aria-label="Featured characters">
-        @foreach (var c in Model.Cast)
-        {
-            <a class="cast-card" asp-controller="Players" asp-action="Show" asp-route-id="@c.Id">
-                @if (Art.FindFullArt(c.Name) is { } fullArt)
-                {
-                    <img src="@Url.Content(fullArt)" asp-append-version="true" alt="" loading="lazy" />
-                }
-                else
-                {
-                    <partial name="_Portrait" model='new Portrait(c.Name, Size: "lg")' />
-                }
-                <span>@c.Name</span>
-            </a>
-        }
-    </div>
+    @if (Model.Teams.Count > 0)
+    {
+        <div class="hero-cast" aria-label="Teams">
+            @foreach (var card in Model.Teams)
+            {
+                var team = card.Row.Team;
+                var face = await Badges.FaceOfAsync(team.Id);
+                <a class="cast-card team-card" asp-controller="Teams" asp-action="Show" asp-route-id="@team.Id"
+                   title="@(face is null ? team.Name : $"{team.Name} · {face}")">
+                    @if (face is not null && Art.FindFullArt(face) is { } fullArt)
+                    {
+                        <img src="@Url.Content(fullArt)" asp-append-version="true" alt="" loading="lazy" />
+                    }
+                    else
+                    {
+                        <partial name="_TeamBadge" model='new TeamBadge(team, "lg")' />
+                    }
+                    <span>@team.Name</span>
+                    @if (team.Owner is not null) { <small class="team-card-owner">@team.Owner.Name</small> }
+                    <small class="team-card-record">
+                        @if (card.Row.GamesPlayed > 0)
+                        {
+                            @($"{card.Row.Wins}–{card.Row.Losses}")
+                        }
+                        else if (Model.Season.Status == SeasonStatus.Drafting)
+                        {
+                            @($"Drafting · {card.RosterSize} picked")
+                        }
+                    </small>
+                </a>
+            }
+        </div>
+    }
+    else
+    {
+        <p class="text-muted mt-3 mb-1">No teams yet this season.</p>
+    }
 </section>
 
 <section class="mb-4">
