@@ -33,4 +33,9 @@
     <PackageReference Include="Pomelo.EntityFrameworkCore.MySql" Version="9.0.0" />
   </ItemGroup>
 
+  <!-- The ratings spreadsheet ships with the app so "import-ratings" works on the server too. -->
+  <ItemGroup>
+    <None Update="Data/Seed/character-ratings.csv" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

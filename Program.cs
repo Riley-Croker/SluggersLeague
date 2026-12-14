@@ -1,5 +1,7 @@
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SluggersLeague.Accounts;
@@ -18,7 +20,9 @@ var isImport = args is ["import", ..];
 var isAddEditor = args is ["add-editor", ..];
 // "dotnet run -- import-ratings [file.csv]" loads the characters' game ratings spreadsheet.
 var isImportRatings = args is ["import-ratings", ..];
-var isCommand = isImport || isAddEditor || isImportRatings;
+// "dotnet run -- migrate" applies the database migrations (the server has no EF tools).
+var isMigrate = args is ["migrate"];
+var isCommand = isImport || isAddEditor || isImportRatings || isMigrate;
 var builder = WebApplication.CreateBuilder(isCommand ? [] : args);
 if (isCommand)
 {
@@ -62,6 +66,27 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.Events.OnValidatePrincipal = EditorCookieCheck.ValidateAsync;
     });
 builder.Services.AddAuthorization();
+
+// The keys that encrypt the sign-in cookie. ASP.NET makes them at startup; inside a container
+// they'd vanish on every redeploy and sign everyone out. In production DataProtection__KeysPath
+// points at a Docker volume so they survive. Locally the default (your user profile) is fine.
+if (builder.Configuration["DataProtection:KeysPath"] is { Length: > 0 } keysPath)
+{
+    builder.Services.AddDataProtection()
+        .PersistKeysToFileSystem(new DirectoryInfo(keysPath))
+        .SetApplicationName("SluggersLeague");
+}
+
+// Caddy terminates HTTPS and forwards plain HTTP, saying in X-Forwarded-Proto that the visitor
+// used https. Trusting that header makes the app see https: the sign-in cookie is then marked
+// Secure, and any absolute URL it builds starts https://. Any sender is trusted because the
+// container publishes no port: only Caddy, on the Docker network, can reach it.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -100,12 +125,19 @@ if (isAddEditor)
 {
     return await AddEditorCommand.RunAsync(app.Services, args[1..]);
 }
+if (isMigrate)
+{
+    return await MigrateCommand.RunAsync(app.Services);
+}
 if (isImportRatings)
 {
     return await RatingsImportCommand.RunAsync(app.Services, app.Environment.ContentRootPath, args[1..]);
 }
 
 // ---- Request pipeline (order matters) ---------------------------------------------
+// Forwarded headers first, so everything after sees the visitor's https and IP address.
+app.UseForwardedHeaders();
+
 // UsePathBase must run first: it moves "/sluggers" from Request.Path to
 // Request.PathBase, so everything after it sees "/standings" rather than
 // "/sluggers/standings", and generated URLs get the prefix put back on.
@@ -115,7 +147,7 @@ if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/error");
     // No UseHttpsRedirection/UseHsts here: Caddy terminates HTTPS in front of the app
-    // and already redirects http -> https. Forwarded headers are set up in Phase 7.
+    // and already redirects http -> https; UseForwardedHeaders (above) tells the app.
 }
 
 // Character and stadium pictures dropped into wwwroot/img after a build aren't in

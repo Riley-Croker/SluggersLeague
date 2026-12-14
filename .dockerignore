@@ -1,0 +1,21 @@
+# Everything here stays out of the build context Docker uploads. bin/obj especially:
+# Windows build output copied over the restore would break the Linux build.
+bin/
+obj/
+.vs/
+.vscode/
+.claude/
+
+.git
+.gitignore
+
+# Secrets must never enter an image layer: anyone who can read the image can read them.
+.env
+.env.*
+**/secrets.json
+appsettings.Development.json
+
+Dockerfile
+.dockerignore
+docs/
+README.md
