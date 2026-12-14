@@ -95,21 +95,59 @@ public class TeamsController(SluggersDbContext db, LeagueService league) : Contr
 [Route("records")]
 public class RecordsController(SluggersDbContext db, LeagueService league) : Controller
 {
+    /// <summary><paramref name="type"/> picks the tab: game (the default), season or career.</summary>
     [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken ct)
+    public async Task<IActionResult> Index(string? type, CancellationToken ct)
     {
+        RecordsTab tab;
+        switch (type?.ToLowerInvariant())
+        {
+            case null or "" or "game": tab = RecordsTab.Game; break;
+            case "season": tab = RecordsTab.Season; break;
+            case "career": tab = RecordsTab.Career; break;
+            default: return NotFound();
+        }
+
         var seasons = await league.SeasonsAsync(ct);
         var qualifiers = new Dictionary<int, Qualifiers>();
         foreach (var s in seasons) qualifiers[s.Number] = await league.QualifiersAsync(s, ct);
+        // Career uses one full season's minimum (the biggest of the seasons'), like all-time Stats.
+        var career = new Qualifiers(0, qualifiers.Values.Select(q => q.MinAtBats).DefaultIfEmpty(0).Max(),
+            qualifiers.Values.Select(q => q.MinOuts).DefaultIfEmpty(0).Max());
 
-        // Single season: every character's season totals, all seasons together.
-        var playerSeasons = await league.PlayerSeasonsAsync(null, ct);
-        RecordGroup SeasonGroup(string name, StatCategory[] categories) => new(name, categories
-            .Select(c => Record(c, Leaderboard.Top(playerSeasons, c, p => qualifiers[p.SeasonNumber], 1),
-                p => (p.CharacterId, p.Name, $"Season {p.SeasonNumber}, {p.TeamNames}", (int?)null)))
-            .Where(r => r is not null).ToList()!);
+        var groups = tab switch
+        {
+            RecordsTab.Game => await GameRecordsAsync(ct),
+            RecordsTab.Season => await SeasonRecordsAsync(qualifiers,
+                seasons.Where(s => s.Status == SeasonStatus.Complete).Select(s => s.Number).ToHashSet(), ct),
+            _ => await CareerRecordsAsync(career, ct),
+        };
+        return View(new RecordsPage
+        {
+            Tab = tab,
+            Groups = groups,
+            QualifierNote = tab switch
+            {
+                RecordsTab.Game => "",
+                RecordsTab.Season => "Rate stats need a minimum to count, and only finished seasons count for them: " +
+                    string.Join(" ", qualifiers
+                    .Where(q => q.Value.TeamGames > 0 && seasons.Any(s => s.Number == q.Key && s.Status == SeasonStatus.Complete))
+                    .Select(q => $"Season {q.Key}: {q.Value.MinAtBats} AB / {Format.Innings(q.Value.MinOuts)} IP.")),
+                _ => $"Rate stats need {career.MinAtBats}+ at-bats or {Format.Innings(career.MinOuts)}+ innings " +
+                     "over a career (one full season's minimum).",
+            },
+        });
+    }
 
-        // Single game: each box-score line on its own. Rate stats and W/L mean little for one game.
+    private static readonly (string Name, StatCategory[] Categories)[] Groups =
+    [
+        ("Batting", StatCategory.Batting), ("Pitching", StatCategory.Pitching),
+        ("Fielding", StatCategory.Fielding), ("Hall of shame", StatCategory.Dubious),
+    ];
+
+    /// <summary>Each box-score line on its own. Rate stats and W/L mean little for one game.</summary>
+    private async Task<List<RecordGroup>> GameRecordsAsync(CancellationToken ct)
+    {
         var gameLines = await db.StatLines.AsNoTracking()
             .Include(l => l.Character).Include(l => l.Team).Include(l => l.Season)
             .Include(l => l.Game!).ThenInclude(g => g.HomeTeam)
@@ -120,34 +158,56 @@ public class RecordsController(SluggersDbContext db, LeagueService league) : Con
             lineOf[new PlayerSeason(l.CharacterId, l.Character.Name, l.Season.Number, l.Season.InningsPerGame,
                 [l.Team], StatTotals.Of([l]))] = l;
         var none = Qualifiers.For(0);
-        RecordGroup GameGroup(string name, StatCategory[] categories) => new(name, categories
+        return Groups.Select(g => Group(g.Name, g.Categories
             .Where(c => c.Qualifier == Qualifier.None && c.Label is not ("Wins" or "Losses"))
             .Select(c => Record(c, Leaderboard.Top(lineOf.Keys, c, _ => none, 1), p =>
             {
                 var l = lineOf[p];
-                var g = l.Game!;
-                var opponent = g.HomeTeamId == l.TeamId ? $"vs {g.AwayTeam.Name}" : $"@ {g.HomeTeam.Name}";
-                var when = g.Week is { } w ? $"week {w}" : $"{g.PlayoffRound}";
-                return (p.CharacterId, p.Name, $"Season {p.SeasonNumber} {when}, {l.Team.Name} {opponent}", (int?)g.Id);
-            }))
-            .Where(r => r is not null).ToList()!);
-
-        return View(new RecordsPage
-        {
-            SeasonRecords =
-            [
-                SeasonGroup("Batting", StatCategory.Batting), SeasonGroup("Pitching", StatCategory.Pitching),
-                SeasonGroup("Fielding", StatCategory.Fielding), SeasonGroup("Hall of shame", StatCategory.Dubious),
-            ],
-            GameRecords =
-            [
-                GameGroup("Batting", StatCategory.Batting), GameGroup("Pitching", StatCategory.Pitching),
-                GameGroup("Fielding", StatCategory.Fielding), GameGroup("Hall of shame", StatCategory.Dubious),
-            ],
-            QualifierNote = string.Join(" ", qualifiers.Where(q => q.Value.TeamGames > 0)
-                .Select(q => $"Season {q.Key}: {q.Value.MinAtBats} AB / {Format.Innings(q.Value.MinOuts)} IP.")),
-        });
+                var game = l.Game!;
+                var opponent = game.HomeTeamId == l.TeamId ? $"vs {game.AwayTeam.Name}" : $"@ {game.HomeTeam.Name}";
+                var when = game.Week is { } w ? $"week {w}" : $"{game.PlayoffRound}";
+                return (p.CharacterId, p.Name, $"Season {p.SeasonNumber} {when}, {l.Team.Name} {opponent}", (int?)game.Id);
+            })))).ToList();
     }
+
+    /// <summary>
+    /// Every character's season totals, all seasons together. A season still being played
+    /// counts for counting stats but not rate stats: its minimum is tiny early on (2 AB after
+    /// one game), so a hot first game would otherwise take the batting average record.
+    /// </summary>
+    private async Task<List<RecordGroup>> SeasonRecordsAsync(
+        Dictionary<int, Qualifiers> qualifiers, HashSet<int> finished, CancellationToken ct)
+    {
+        var playerSeasons = await league.PlayerSeasonsAsync(null, ct);
+        var never = new Qualifiers(0, int.MaxValue, int.MaxValue);
+        return Groups.Select(g => Group(g.Name, g.Categories
+            .Select(c => Record(c, Leaderboard.Top(playerSeasons, c,
+                p => finished.Contains(p.SeasonNumber) ? qualifiers[p.SeasonNumber] : never, 1),
+                p => (p.CharacterId, p.Name, $"Season {p.SeasonNumber}, {p.TeamNames}", (int?)null))))).ToList();
+    }
+
+    /// <summary>Every character's totals across all seasons.</summary>
+    private async Task<List<RecordGroup>> CareerRecordsAsync(Qualifiers career, CancellationToken ct)
+    {
+        var playerSeasons = await league.PlayerSeasonsAsync(null, ct);
+        var careers = playerSeasons.GroupBy(p => p.CharacterId)
+            .Select(g => (Career: new PlayerSeason(g.Key, g.First().Name, 0, g.First().InningsPerGame,
+                    g.SelectMany(p => p.Teams).DistinctBy(t => t.Id).ToList(), StatTotals.Of(g.Select(p => p.Totals))),
+                Seasons: g.Select(p => p.SeasonNumber).Order().ToList()))
+            .ToList();
+        var seasonsOf = careers.ToDictionary(c => c.Career.CharacterId, c => c.Seasons);
+        string Context(PlayerSeason p)
+        {
+            var s = seasonsOf[p.CharacterId];
+            return s.Count == 1 ? $"Season {s[0]} only" : $"Seasons {string.Join(", ", s)}";
+        }
+        return Groups.Select(g => Group(g.Name, g.Categories
+            .Select(c => Record(c, Leaderboard.Top(careers.Select(x => x.Career), c, _ => career, 1),
+                p => (p.CharacterId, p.Name, Context(p), (int?)null))))).ToList();
+    }
+
+    private static RecordGroup Group(string name, IEnumerable<RecordEntry?> records) =>
+        new(name, records.Where(r => r is not null).ToList()!);
 
     private static RecordEntry? Record(
         StatCategory category, List<Leaderboard.Entry> top,

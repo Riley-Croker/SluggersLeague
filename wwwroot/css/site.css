@@ -699,3 +699,16 @@ a.chip:hover { text-decoration: none; filter: brightness(1.1); }
 
 /* The validation summary is always in the page; only show it when it has errors in it. */
 .validation-summary-valid { display: none; }
+
+/* Records: "and N more" tied holders, folded until clicked. */
+.more-holders { text-align: left; }
+.more-holders > summary {
+    cursor: pointer;
+    color: var(--bs-secondary-color);
+    list-style: none;
+    margin: .25rem 0;
+}
+.more-holders > summary::-webkit-details-marker { display: none; }
+.more-holders > summary::after { content: " ▾"; }
+.more-holders[open] > summary::after { content: " ▴"; }
+.more-holders > summary:hover { color: var(--bs-body-color); text-decoration: underline; }

@@ -105,10 +105,12 @@ public sealed class LeadersPage : SeasonPage
     public required IReadOnlyList<(string Group, IReadOnlyList<(StatCategory Category, List<Leaderboard.Entry> Entries)> Boards)> Groups { get; init; }
 }
 
+public enum RecordsTab { Game, Season, Career }
+
 public sealed class RecordsPage
 {
-    public required IReadOnlyList<RecordGroup> SeasonRecords { get; init; }
-    public required IReadOnlyList<RecordGroup> GameRecords { get; init; }
+    public required RecordsTab Tab { get; init; }
+    public required IReadOnlyList<RecordGroup> Groups { get; init; }
     public required string QualifierNote { get; init; }
 }
 
