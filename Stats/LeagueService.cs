@@ -67,13 +67,19 @@ public class LeagueService(SluggersDbContext db)
         return names.Select(n => found.FirstOrDefault(c => c.Name == n)).OfType<Character>().ToList();
     }
 
-    public Task<List<Game>> GamesAsync(int seasonId, CancellationToken ct = default) =>
-        db.Games.AsNoTracking()
+    /// <summary>
+    /// The season's games: regular season by week, then the playoffs round by round. Sorted
+    /// here rather than in SQL, where the enums are stored as names and would sort
+    /// alphabetically (Playoffs before RegularSeason).
+    /// </summary>
+    public async Task<List<Game>> GamesAsync(int seasonId, CancellationToken ct = default) =>
+        (await db.Games.AsNoTracking()
             .Include(g => g.HomeTeam).Include(g => g.AwayTeam).Include(g => g.Field)
             .Where(g => g.SeasonId == seasonId)
-            .OrderBy(g => g.Stage).ThenBy(g => g.Week).ThenBy(g => g.PlayoffRound)
-            .ThenBy(g => g.SeriesGameNumber).ThenBy(g => g.PlayedAt).ThenBy(g => g.Id)
-            .ToListAsync(ct);
+            .ToListAsync(ct))
+        .OrderBy(g => g.Stage).ThenBy(g => g.Week).ThenBy(g => g.PlayoffRound)
+        .ThenBy(g => g.SeriesGameNumber).ThenBy(g => g.PlayedAt).ThenBy(g => g.Id)
+        .ToList();
 
     /// <summary>
     /// Standings, best first. The league's tiebreaker for teams with the same record is run

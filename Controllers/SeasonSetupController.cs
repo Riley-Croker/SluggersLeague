@@ -222,11 +222,7 @@ public class SeasonSetupController(SluggersDbContext db, LeagueService league) :
     private async Task<SchedulePageForEditors> SchedulePageAsync(Season season, NewGameForm next, CancellationToken ct) => new()
     {
         Season = season, Next = next,
-        Games = await db.Games.AsNoTracking()
-            .Include(g => g.HomeTeam).Include(g => g.AwayTeam).Include(g => g.Field)
-            .Where(g => g.SeasonId == season.Id)
-            .OrderBy(g => g.Stage).ThenBy(g => g.Week).ThenBy(g => g.PlayoffRound).ThenBy(g => g.SeriesGameNumber).ThenBy(g => g.Id)
-            .ToListAsync(ct),
+        Games = await league.GamesAsync(season.Id, ct),
         Teams = await db.Teams.AsNoTracking().Where(t => t.SeasonId == season.Id)
             .OrderBy(t => t.Division).ThenBy(t => t.Name).ToListAsync(ct),
         Fields = await db.Fields.AsNoTracking().OrderBy(f => f.Name).ToListAsync(ct),

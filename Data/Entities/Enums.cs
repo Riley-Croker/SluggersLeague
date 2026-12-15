@@ -5,7 +5,7 @@ namespace SluggersLeague.Data.Entities;
 
 public enum SeasonStatus { Drafting, RegularSeason, Playoffs, Complete }
 
-/// <summary>The league's two divisions (the sheet called them "Left Cheek" / "Right Cheek").</summary>
+/// <summary>The league's two divisions (Left and Right).</summary>
 public enum Division { Left, Right }
 
 /// <summary>Majors for now; Minors is reserved for the minor-league teams idea.</summary>
@@ -19,6 +19,12 @@ public enum GameStage { RegularSeason, Playoffs }
 /// champions meet in the Championship. Every series is best of 3.
 /// </summary>
 public enum PlayoffRound { DivisionSeries, DivisionChampionship, Championship }
+
+/// <summary>
+/// The season awards owners vote on. Cy Wiggler is the league's pitching award; LVP ("least
+/// valuable player") is the worst season, voted the same way as the others.
+/// </summary>
+public enum AwardType { Mvp, CyWiggler, PlatinumGlove, Lvp }
 
 public enum TimeOfDay { Day, Night }
 

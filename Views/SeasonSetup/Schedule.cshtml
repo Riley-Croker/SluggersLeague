@@ -28,7 +28,7 @@
         <div class="col-6 col-md-2 playoff">
             <label class="form-label">Round</label>
             <select class="form-select" name="PlayoffRound">
-                @foreach (var r in Enum.GetValues<PlayoffRound>()) { <option value="@r" selected="@(n.PlayoffRound == r)">@r</option> }
+                @foreach (var r in Enum.GetValues<PlayoffRound>()) { <option value="@r" selected="@(n.PlayoffRound == r)">@PlayoffNames.Round(r)</option> }
             </select>
         </div>
         <div class="col-6 col-md-1 playoff"><label class="form-label">Game</label><input class="form-control" type="number" min="1" max="3" name="SeriesGameNumber" value="@(n.SeriesGameNumber ?? 1)" /></div>
@@ -51,7 +51,7 @@
 
 @foreach (var group in Model.Games.GroupBy(g => (g.Stage, g.Week, g.PlayoffRound)))
 {
-    <h2 class="h6 mt-3">@(group.Key.Stage == GameStage.Playoffs ? $"Playoffs · {group.Key.PlayoffRound}" : $"Week {group.Key.Week}")</h2>
+    <h2 class="h6 mt-3">@(group.Key.Stage == GameStage.Playoffs ? $"Playoffs · {PlayoffNames.Round(group.Key.PlayoffRound!.Value)}" : $"Week {group.Key.Week}")</h2>
     <div class="table-wrap">
         <table class="table table-sm stat-table align-middle">
             <tbody>

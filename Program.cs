@@ -108,6 +108,8 @@ builder.Services.AddDbContext<SluggersDbContext>(options =>
         .UseSnakeCaseNamingConvention());
 
 builder.Services.AddScoped<LeagueService>();
+builder.Services.AddScoped<PostseasonService>();
+builder.Services.AddScoped<LineupService>();
 builder.Services.AddSingleton<ArtService>();
 builder.Services.AddScoped<TeamBadges>();
 builder.Services.AddScoped<EditorAccounts>();

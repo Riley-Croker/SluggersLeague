@@ -26,7 +26,7 @@
                 <span>
                     @if (g.Stage == GameStage.Playoffs)
                     {
-                        <text>@g.PlayoffRound G@(g.SeriesGameNumber) ·</text>
+                        <text>@PlayoffNames.Round(g.PlayoffRound!.Value) G@(g.SeriesGameNumber) ·</text>
                     }
                     @(g.Field?.Name ?? "")@(g.TimeOfDay is not null ? $" · {g.TimeOfDay}" : "")
                 </span>

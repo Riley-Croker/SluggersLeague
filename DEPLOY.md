@@ -110,9 +110,15 @@ scp "C:\Users\rcrok\Downloads\New and Improved Database.xlsx" riley@rcroker.dev:
 cd /opt/rcroker && docker compose run --rm -v /tmp/season2.xlsx:/import/season2.xlsx:ro sluggers import /import/season2.xlsx && rm /tmp/season2.xlsx
 ```
 
-It should end with these totals, then `Done.`: 16 teams, 44 games (14 season 1, 30 season 2),
-558 game lines and 73 season-1 summary lines, 68 roster moves. The 5 warnings about run
-totals and one stadium are expected: the spreadsheet has them too.
+It should end with these totals, then `Done.`: 14 teams, 48 games (14 season 1, 30 season 2
+regular season, 4 season 2 playoff games), 540 game lines and 73 season-1 summary lines,
+68 roster moves; the log also shows 5 playoff series, 14 award finalists and 18 All-Stars. The 5 warnings
+about run totals and one stadium are expected: the spreadsheet has them too.
+
+**Re-importing.** Seasons 1–2 also take data from `Import/LeagueHistory.cs` (season 1's
+games, season 2's playoffs, awards and All-Stars). After a deploy that changes that file, run the same
+two steps again with `--replace` added after `/import/season2.xlsx`: it deletes seasons 1–2
+and imports them again in one transaction. Seasons 3 and later are never touched.
 
 ### 6. 🖥️ SERVER: editors
 

@@ -1,5 +1,8 @@
 @model StatTable
-@{ var game = Model.IsGameLine; }
+@{
+    var game = Model.IsGameLine;
+    var columns = game ? 11 : 16; // for the honours row's colspan
+}
 <div class="table-wrap">
     <table class="table table-sm stat-table">
         <thead>
@@ -32,6 +35,18 @@
                         <td>@Format.Rate(t.Slugging)</td><td>@Format.Rate(t.Ops)</td>
                     }
                 </tr>
+                @if (r.Honours.Count > 0)
+                {
+                    @* What they won that season, on a thin row of its own so the table stays narrow. *@
+                    <tr class="honours-row">
+                        <td colspan="@columns">
+                            @foreach (var h in r.Honours)
+                            {
+                                <a class="honour-tag @h.Kind" href="@h.Href">@h.Text</a>
+                            }
+                        </td>
+                    </tr>
+                }
             }
         </tbody>
     </table>

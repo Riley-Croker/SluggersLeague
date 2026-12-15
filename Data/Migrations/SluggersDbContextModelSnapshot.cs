@@ -22,6 +22,120 @@ namespace SluggersLeague.Data.Migrations
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
 
+            modelBuilder.Entity("SluggersLeague.Data.Entities.AllStar", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CharacterId")
+                        .HasColumnType("int")
+                        .HasColumnName("character_id");
+
+                    b.Property<string>("Division")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("varchar(10)")
+                        .HasColumnName("division");
+
+                    b.Property<string>("Position")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("varchar(2)")
+                        .HasColumnName("position");
+
+                    b.Property<int>("SeasonId")
+                        .HasColumnType("int")
+                        .HasColumnName("season_id");
+
+                    b.Property<int?>("TeamId")
+                        .HasColumnType("int")
+                        .HasColumnName("team_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_all_stars");
+
+                    b.HasIndex("CharacterId")
+                        .HasDatabaseName("ix_all_stars_character_id");
+
+                    b.HasIndex("TeamId")
+                        .HasDatabaseName("ix_all_stars_team_id");
+
+                    b.HasIndex("SeasonId", "CharacterId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_all_stars_season_id_character_id");
+
+                    b.HasIndex("SeasonId", "Division", "Position")
+                        .IsUnique()
+                        .HasDatabaseName("ix_all_stars_season_id_division_position");
+
+                    b.ToTable("all_stars", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_all_stars_position", "position IN ('P','C','1B','2B','3B','SS','LF','CF','RF')");
+                        });
+                });
+
+            modelBuilder.Entity("SluggersLeague.Data.Entities.AwardVote", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Award")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("award");
+
+                    b.Property<int>("CharacterId")
+                        .HasColumnType("int")
+                        .HasColumnName("character_id");
+
+                    b.Property<int?>("FirstPlaceVotes")
+                        .HasColumnType("int")
+                        .HasColumnName("first_place_votes");
+
+                    b.Property<int>("Place")
+                        .HasColumnType("int")
+                        .HasColumnName("place");
+
+                    b.Property<int>("Points")
+                        .HasColumnType("int")
+                        .HasColumnName("points");
+
+                    b.Property<int>("SeasonId")
+                        .HasColumnType("int")
+                        .HasColumnName("season_id");
+
+                    b.Property<int?>("TeamId")
+                        .HasColumnType("int")
+                        .HasColumnName("team_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_award_votes");
+
+                    b.HasIndex("CharacterId")
+                        .HasDatabaseName("ix_award_votes_character_id");
+
+                    b.HasIndex("TeamId")
+                        .HasDatabaseName("ix_award_votes_team_id");
+
+                    b.HasIndex("SeasonId", "Award", "CharacterId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_award_votes_season_id_award_character_id");
+
+                    b.ToTable("award_votes", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_award_votes_numbers", "place >= 1 AND points >= 0 AND (first_place_votes IS NULL OR first_place_votes >= 0)");
+                        });
+                });
+
             modelBuilder.Entity("SluggersLeague.Data.Entities.Character", b =>
                 {
                     b.Property<int>("Id")
@@ -1013,6 +1127,59 @@ namespace SluggersLeague.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SluggersLeague.Data.Entities.LineupSpot", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BattingOrder")
+                        .HasColumnType("int")
+                        .HasColumnName("batting_order");
+
+                    b.Property<int>("CharacterId")
+                        .HasColumnType("int")
+                        .HasColumnName("character_id");
+
+                    b.Property<string>("Position")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("varchar(2)")
+                        .HasColumnName("position");
+
+                    b.Property<int>("TeamId")
+                        .HasColumnType("int")
+                        .HasColumnName("team_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_lineup_spots");
+
+                    b.HasIndex("CharacterId")
+                        .HasDatabaseName("ix_lineup_spots_character_id");
+
+                    b.HasIndex("TeamId", "BattingOrder")
+                        .IsUnique()
+                        .HasDatabaseName("ix_lineup_spots_team_id_batting_order");
+
+                    b.HasIndex("TeamId", "CharacterId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_lineup_spots_team_id_character_id");
+
+                    b.HasIndex("TeamId", "Position")
+                        .IsUnique()
+                        .HasDatabaseName("ix_lineup_spots_team_id_position");
+
+                    b.ToTable("lineup_spots", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_lineup_spots_order", "batting_order BETWEEN 1 AND 9");
+
+                            t.HasCheckConstraint("ck_lineup_spots_position", "position IN ('P','C','1B','2B','3B','SS','LF','CF','RF')");
+                        });
+                });
+
             modelBuilder.Entity("SluggersLeague.Data.Entities.Owner", b =>
                 {
                     b.Property<int>("Id")
@@ -1087,6 +1254,68 @@ namespace SluggersLeague.Data.Migrations
                         {
                             Id = 10,
                             Name = "Ryan"
+                        });
+                });
+
+            modelBuilder.Entity("SluggersLeague.Data.Entities.PlayoffSeries", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Division")
+                        .HasMaxLength(10)
+                        .HasColumnType("varchar(10)")
+                        .HasColumnName("division");
+
+                    b.Property<int>("HigherSeedTeamId")
+                        .HasColumnType("int")
+                        .HasColumnName("higher_seed_team_id");
+
+                    b.Property<int>("LowerSeedTeamId")
+                        .HasColumnType("int")
+                        .HasColumnName("lower_seed_team_id");
+
+                    b.Property<string>("Round")
+                        .IsRequired()
+                        .HasMaxLength(25)
+                        .HasColumnType("varchar(25)")
+                        .HasColumnName("round");
+
+                    b.Property<int>("SeasonId")
+                        .HasColumnType("int")
+                        .HasColumnName("season_id");
+
+                    b.Property<int?>("WinnerTeamId")
+                        .HasColumnType("int")
+                        .HasColumnName("winner_team_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_playoff_series");
+
+                    b.HasIndex("HigherSeedTeamId")
+                        .HasDatabaseName("ix_playoff_series_higher_seed_team_id");
+
+                    b.HasIndex("LowerSeedTeamId")
+                        .HasDatabaseName("ix_playoff_series_lower_seed_team_id");
+
+                    b.HasIndex("WinnerTeamId")
+                        .HasDatabaseName("ix_playoff_series_winner_team_id");
+
+                    b.HasIndex("SeasonId", "Round", "Division")
+                        .IsUnique()
+                        .HasDatabaseName("ix_playoff_series_season_id_round_division");
+
+                    b.ToTable("playoff_series", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_playoff_series_division", "(round = 'Championship') = (division IS NULL)");
+
+                            t.HasCheckConstraint("ck_playoff_series_two_teams", "higher_seed_team_id <> lower_seed_team_id");
+
+                            t.HasCheckConstraint("ck_playoff_series_winner", "winner_team_id IS NULL OR winner_team_id IN (higher_seed_team_id, lower_seed_team_id)");
                         });
                 });
 
@@ -1443,6 +1672,64 @@ namespace SluggersLeague.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SluggersLeague.Data.Entities.AllStar", b =>
+                {
+                    b.HasOne("SluggersLeague.Data.Entities.Character", "Character")
+                        .WithMany()
+                        .HasForeignKey("CharacterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_all_stars_characters_character_id");
+
+                    b.HasOne("SluggersLeague.Data.Entities.Season", "Season")
+                        .WithMany()
+                        .HasForeignKey("SeasonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_all_stars_seasons_season_id");
+
+                    b.HasOne("SluggersLeague.Data.Entities.Team", "Team")
+                        .WithMany()
+                        .HasForeignKey("TeamId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_all_stars_teams_team_id");
+
+                    b.Navigation("Character");
+
+                    b.Navigation("Season");
+
+                    b.Navigation("Team");
+                });
+
+            modelBuilder.Entity("SluggersLeague.Data.Entities.AwardVote", b =>
+                {
+                    b.HasOne("SluggersLeague.Data.Entities.Character", "Character")
+                        .WithMany()
+                        .HasForeignKey("CharacterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_award_votes_characters_character_id");
+
+                    b.HasOne("SluggersLeague.Data.Entities.Season", "Season")
+                        .WithMany()
+                        .HasForeignKey("SeasonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_award_votes_seasons_season_id");
+
+                    b.HasOne("SluggersLeague.Data.Entities.Team", "Team")
+                        .WithMany()
+                        .HasForeignKey("TeamId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_award_votes_teams_team_id");
+
+                    b.Navigation("Character");
+
+                    b.Navigation("Season");
+
+                    b.Navigation("Team");
+                });
+
             modelBuilder.Entity("SluggersLeague.Data.Entities.CharacterAlias", b =>
                 {
                     b.HasOne("SluggersLeague.Data.Entities.Character", "Character")
@@ -1509,6 +1796,65 @@ namespace SluggersLeague.Data.Migrations
                     b.Navigation("HomeTeam");
 
                     b.Navigation("Season");
+                });
+
+            modelBuilder.Entity("SluggersLeague.Data.Entities.LineupSpot", b =>
+                {
+                    b.HasOne("SluggersLeague.Data.Entities.Character", "Character")
+                        .WithMany()
+                        .HasForeignKey("CharacterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_lineup_spots_characters_character_id");
+
+                    b.HasOne("SluggersLeague.Data.Entities.Team", "Team")
+                        .WithMany()
+                        .HasForeignKey("TeamId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_lineup_spots_teams_team_id");
+
+                    b.Navigation("Character");
+
+                    b.Navigation("Team");
+                });
+
+            modelBuilder.Entity("SluggersLeague.Data.Entities.PlayoffSeries", b =>
+                {
+                    b.HasOne("SluggersLeague.Data.Entities.Team", "HigherSeedTeam")
+                        .WithMany()
+                        .HasForeignKey("HigherSeedTeamId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_playoff_series_teams_higher_seed_team_id");
+
+                    b.HasOne("SluggersLeague.Data.Entities.Team", "LowerSeedTeam")
+                        .WithMany()
+                        .HasForeignKey("LowerSeedTeamId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_playoff_series_teams_lower_seed_team_id");
+
+                    b.HasOne("SluggersLeague.Data.Entities.Season", "Season")
+                        .WithMany()
+                        .HasForeignKey("SeasonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_playoff_series_seasons_season_id");
+
+                    b.HasOne("SluggersLeague.Data.Entities.Team", "WinnerTeam")
+                        .WithMany()
+                        .HasForeignKey("WinnerTeamId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_playoff_series_teams_winner_team_id");
+
+                    b.Navigation("HigherSeedTeam");
+
+                    b.Navigation("LowerSeedTeam");
+
+                    b.Navigation("Season");
+
+                    b.Navigation("WinnerTeam");
                 });
 
             modelBuilder.Entity("SluggersLeague.Data.Entities.RosterMove", b =>

@@ -38,7 +38,7 @@ public class GamesController(SluggersDbContext db) : Controller
 }
 
 [Route("teams")]
-public class TeamsController(SluggersDbContext db, LeagueService league) : Controller
+public class TeamsController(SluggersDbContext db, LeagueService league, PostseasonService postseason, LineupService lineups) : Controller
 {
     private static readonly string[] PositionOrder = ["P", "SP", "C", "1B", "2B", "3B", "SS", "LF", "CF", "RF"];
 
@@ -72,6 +72,7 @@ public class TeamsController(SluggersDbContext db, LeagueService league) : Contr
                 null, StatTotals.Of(g), season.InningsPerGame, Portrait: g.First().Character.Name))
             .OrderBy(r => r.Label).ToList();
         playerRows.Add(new StatTableRow("Team total", null, null, StatTotals.Of(lines), season.InningsPerGame, IsTotal: true));
+        var seasonGames = await league.GamesAsync(season.Id, ct);
 
         return View(new TeamPage
         {
@@ -80,8 +81,10 @@ public class TeamsController(SluggersDbContext db, LeagueService league) : Contr
                 .OrderBy(t => t.Name).ToListAsync(ct),
             Standing = (await league.StandingsAsync(season, ct)).FirstOrDefault(r => r.Team.Id == id),
             Roster = roster,
-            Games = (await league.GamesAsync(season.Id, ct))
-                .Where(g => g.HomeTeamId == id || g.AwayTeamId == id).ToList(),
+            Games = seasonGames.Where(g => g.HomeTeamId == id || g.AwayTeamId == id).ToList(),
+            PlayoffFinish = await postseason.TeamFinishAsync(team, seasonGames, ct),
+            Lineup = await lineups.LineupAsync(id, ct),
+            PlayerTotals = lines.GroupBy(l => l.CharacterId).ToDictionary(g => g.Key, g => StatTotals.Of(g)),
             Players = new StatTable(playerRows),
             Moves = await db.RosterMoves.AsNoTracking()
                 .Include(m => m.Character).Include(m => m.FromTeam).Include(m => m.ToTeam)

@@ -9,7 +9,7 @@ namespace SluggersLeague.Import;
 /// One-off import of seasons 1 and 2 from the league's Google Sheet export (.xlsx).
 ///
 /// Season 2: 30 regular-season games with full stat lines, the draft-day and final
-/// rosters, and the two trades. Season 1: per-character season totals (that's all
+/// rosters, the two trades, and (from LeagueHistory) the playoffs, award votes and All-Stars. Season 1: per-character season totals (that's all
 /// the sheet has), stored as season-summary stat lines, plus the owner Miis and the games
 /// written down in LeagueHistory. The sheet's 4 Minors games and
 /// the "Undrafted" rows are skipped.
@@ -50,6 +50,7 @@ public class SeasonImporter(SluggersDbContext db, TextWriter log)
 
         var weekOfGame = ImportSeason2Games(book.Sheet(ScheduleSheet), rows, seasons[2], season2Teams, fields);
         ImportSeason2Rosters(book.Sheet(RostersSheet), rows, seasons[2], season2Teams, weekOfGame);
+        ImportSeason2Postseason(rows, seasons[2], season2Teams, fields);
         ImportSeason1Summaries(rows, seasons[1], season1Teams);
 
         await db.SaveChangesAsync(ct);
@@ -144,11 +145,15 @@ public class SeasonImporter(SluggersDbContext db, TextWriter log)
                 "Seasons 1–2 already have imported data. Re-run with --replace to delete it and import again.");
 
         // Children before parents: every foreign key is ON DELETE RESTRICT.
+        await db.LineupSpots.Where(l => seasonIds.Contains(l.Team.SeasonId)).ExecuteDeleteAsync(ct);
+        await db.AllStars.Where(a => seasonIds.Contains(a.SeasonId)).ExecuteDeleteAsync(ct);
+        await db.AwardVotes.Where(a => seasonIds.Contains(a.SeasonId)).ExecuteDeleteAsync(ct);
+        await db.PlayoffSeries.Where(p => seasonIds.Contains(p.SeasonId)).ExecuteDeleteAsync(ct);
         await db.StatLines.Where(s => seasonIds.Contains(s.SeasonId)).ExecuteDeleteAsync(ct);
         await db.RosterMoves.Where(m => seasonIds.Contains(m.SeasonId)).ExecuteDeleteAsync(ct);
         await db.Games.Where(g => seasonIds.Contains(g.SeasonId)).ExecuteDeleteAsync(ct);
         await db.Teams.Where(t => seasonIds.Contains(t.SeasonId)).ExecuteDeleteAsync(ct);
-        log.WriteLine("  --replace: cleared existing season 1–2 teams, games, stat lines and roster moves");
+        log.WriteLine("  --replace: cleared existing season 1–2 teams, games, stat lines, roster moves, lineups, playoff series, awards and All-Stars");
     }
 
     // ---- Teams ---------------------------------------------------------------------------------
@@ -386,6 +391,66 @@ public class SeasonImporter(SluggersDbContext db, TextWriter log)
         log.WriteLine($"  season 1: {season1.Count - skipped} season-summary lines from the sheet + " +
                       $"{LeagueHistory.Season1Miis.Length} owner Miis ({skipped} 'Undrafted' rows skipped)");
     }
+
+    // ---- Season 2 postseason (from LeagueHistory) -----------------------------------------------
+
+    private void ImportSeason2Postseason(List<StatRow> rows, Season season,
+        Dictionary<string, Team> teams, Dictionary<string, Field> fields)
+    {
+        Team TeamNamed(string name) => teams.TryGetValue(name, out var t) ? t
+            : throw new ImportException($"Season 2 postseason: unknown team '{name}'");
+
+        foreach (var s in LeagueHistory.Season2Playoffs)
+        {
+            db.PlayoffSeries.Add(new PlayoffSeries
+            {
+                Season = season, Round = s.Round, Division = s.Division,
+                HigherSeedTeam = TeamNamed(s.HigherSeed), LowerSeedTeam = TeamNamed(s.LowerSeed),
+                WinnerTeam = TeamNamed(s.Winner),
+            });
+            foreach (var g in s.Games)
+                db.Games.Add(new Game
+                {
+                    Season = season, Stage = GameStage.Playoffs, PlayoffRound = s.Round, SeriesGameNumber = g.Game,
+                    AwayTeam = TeamNamed(g.Away), HomeTeam = TeamNamed(g.Home),
+                    AwayScore = g.AwayScore, HomeScore = g.HomeScore,
+                    FieldId = g.Field is null ? null
+                        : fields.TryGetValue(g.Field, out var f) ? f.Id
+                        : throw new ImportException($"Season 2 postseason: unknown field '{g.Field}'"),
+                });
+        }
+
+        // Each finalist is shown with the team they finished the season on: the team in their
+        // last game in the sheet.
+        RequireKnownCharacters(LeagueHistory.Season2Awards.Select(a => a.Character));
+        var lastTeam = rows.Where(r => r.Season == 2 && r.League == "Majors" && teams.ContainsKey(r.Team))
+            .GroupBy(r => CharacterId(r.Player))
+            .ToDictionary(g => g.Key, g => g.MaxBy(r => r.GameId)!.Team);
+        foreach (var a in LeagueHistory.Season2Awards)
+        {
+            var characterId = CharacterId(a.Character);
+            db.AwardVotes.Add(new AwardVote
+            {
+                Season = season, Award = a.Award, CharacterId = characterId,
+                Team = lastTeam.TryGetValue(characterId, out var team) ? teams[team] : null,
+                Place = a.Place, Points = a.Points, FirstPlaceVotes = a.FirstPlace,
+            });
+        }
+        RequireKnownCharacters(LeagueHistory.Season2AllStars.Select(a => a.Character));
+        foreach (var (division, position, character) in LeagueHistory.Season2AllStars)
+        {
+            var characterId = CharacterId(character);
+            db.AllStars.Add(new AllStar
+            {
+                Season = season, Division = division, Position = position, CharacterId = characterId,
+                Team = lastTeam.TryGetValue(characterId, out var team) ? teams[team] : null,
+            });
+        }
+        log.WriteLine($"  season 2: {LeagueHistory.Season2Playoffs.Length} playoff series " +
+                      $"({LeagueHistory.Season2Playoffs.Sum(s => s.Games.Length)} games with scores), " +
+                      $"{LeagueHistory.Season2Awards.Length} award finalists, {LeagueHistory.Season2AllStars.Length} All-Stars");
+    }
+
 
     // ---- Stat line mapping --------------------------------------------------------------------------
 

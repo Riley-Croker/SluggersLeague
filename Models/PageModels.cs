@@ -19,6 +19,9 @@ public sealed class HomePage : SeasonPage
     /// <summary>The season's teams across the top of the home page, in standings order.</summary>
     public required IReadOnlyList<TeamCard> Teams { get; init; }
     public required IReadOnlyList<(StatCategory Category, List<Leaderboard.Entry> Entries)> Leaders { get; init; }
+    /// <summary>Who won the Championship, once it's decided.</summary>
+    public Team? Champion { get; init; }
+    public IReadOnlyList<AwardVote> AwardWinners { get; init; } = [];
 }
 
 /// <summary>A team on the home page: its standings row and how many are on its roster.</summary>
@@ -32,6 +35,47 @@ public sealed class StandingsPage : SeasonPage
 public sealed class SchedulePage : SeasonPage
 {
     public required IReadOnlyList<Game> Games { get; init; }
+    /// <summary>Null until the season has playoff series. Its games are shown in it, not in the week list.</summary>
+    public Bracket? Bracket { get; init; }
+}
+
+public sealed class AwardsPage : SeasonPage
+{
+    public required IReadOnlyList<AwardResults> Awards { get; init; }
+    public IReadOnlyList<AllStar> AllStars { get; init; } = [];
+}
+
+/// <summary>One award's vote: the winner first, then the other finalists.</summary>
+public sealed record AwardResults(AwardType Award, IReadOnlyList<AwardVote> Finalists)
+{
+    public AwardVote Winner => Finalists[0];
+}
+
+/// <summary>Players to stand on the _Ballpark drawing. Caption is drawn on the field; Label is for screen readers.</summary>
+public sealed record Ballpark(string? Caption, string Label, IReadOnlyList<BallparkSpot> Spots);
+
+public sealed record BallparkSpot(string Position, int CharacterId, string Name, string Title);
+
+/// <summary>The editor's lineup form: nine rows, in batting order.</summary>
+public sealed class LineupEditPage
+{
+    public required Team Team { get; init; }
+    public required IReadOnlyList<Character> Roster { get; init; }
+    public required IReadOnlyList<LineupFormRow> Rows { get; init; }
+    /// <summary>Whether the team has a saved lineup (so it can be cleared).</summary>
+    public bool IsSaved { get; init; }
+    public string? Error { get; init; }
+}
+
+public sealed class LineupForm
+{
+    public List<LineupFormRow> Rows { get; set; } = [];
+}
+
+public sealed class LineupFormRow
+{
+    public int? CharacterId { get; set; }
+    public string? Position { get; set; }
 }
 
 public sealed class GamePage
@@ -58,6 +102,11 @@ public sealed class TeamPage
     public required IReadOnlyList<Game> Games { get; init; }
     public required StatTable Players { get; init; }
     public required IReadOnlyList<RosterMove> Moves { get; init; }
+    /// <summary>The last playoff series the team played, or null if it missed the playoffs.</summary>
+    public BracketSeries? PlayoffFinish { get; init; }
+    public Lineup? Lineup { get; init; }
+    /// <summary>Each player's totals for this team (the batting order shows AVG and OPS).</summary>
+    public IReadOnlyDictionary<int, StatTotals> PlayerTotals { get; init; } = new Dictionary<int, StatTotals>();
 }
 
 public sealed record RosterEntry(Character Character, string? Position, int Games);
@@ -97,6 +146,8 @@ public sealed class PlayerPage
     public IReadOnlyDictionary<string, int> CharacterIds { get; init; } = new Dictionary<string, int>();
     public required StatTable Seasons { get; init; }
     public required IReadOnlyList<StatLine> GameLog { get; init; }
+    /// <summary>Titles, All-Star picks and award wins, one chip per kind; the details are in the By season table.</summary>
+    public IReadOnlyList<HonourCount> Honours { get; init; } = [];
 }
 
 public sealed class LeadersPage : SeasonPage
@@ -132,4 +183,24 @@ public sealed record StatTable(IReadOnlyList<StatTableRow> Rows, bool IsGameLine
 
 public sealed record StatTableRow(
     string Label, string? Href, string? Note, StatTotals Totals, int InningsPerGame = 7, bool IsTotal = false,
-    string? Portrait = null);
+    string? Portrait = null)
+{
+    /// <summary>What the player won that season (character pages: on the season's last row).</summary>
+    public IReadOnlyList<Honour> Honours { get; init; } = [];
+}
+
+/// <summary>
+/// One accolade. Kind is "gold" for a title or award won, "shame" for the LVP, or null for the rest
+/// (All-Star, a vote finish).
+/// </summary>
+public sealed record Honour(string Text, string? Kind, string Href);
+
+/// <summary>
+/// A kind of honour on a character's header, counted across seasons ("2× All-Star"), with the
+/// seasons it came in.
+/// </summary>
+public sealed record HonourCount(string Icon, string Name, string? Kind, IReadOnlyList<int> Seasons, string Href)
+{
+    public string Text => Seasons.Count > 1 ? $"{Icon} {Seasons.Count}× {Name}" : $"{Icon} {Name}";
+    public string Title => Seasons.Count > 1 ? $"Seasons {string.Join(", ", Seasons)}" : $"Season {Seasons[0]}";
+}

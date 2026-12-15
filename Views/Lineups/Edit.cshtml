@@ -1,0 +1,61 @@
+@model LineupEditPage
+@{
+    var t = Model.Team;
+    ViewData["Title"] = $"Lineup · {t.Name}";
+}
+
+<p class="small mb-2"><a asp-controller="Teams" asp-action="Show" asp-route-id="@t.Id">‹ @t.Name</a></p>
+<h1>@t.Name lineup</h1>
+<p class="text-muted">
+    Season @t.Season.Number. Top to bottom is the batting order. Pick nine players from the roster
+    and give each a different position.
+</p>
+
+@if (Model.Error is not null)
+{
+    <div class="alert alert-danger" role="alert">@Model.Error</div>
+}
+
+@if (Model.Roster.Count == 0)
+{
+    <p class="text-muted">The @t.Name have nobody on their roster yet. Draft some players first.</p>
+}
+else
+{
+    <form method="post" asp-action="Edit" asp-route-teamId="@t.Id" class="panel lineup-form">
+        <div class="lineup-form-head" aria-hidden="true"><span>#</span><span>Player</span><span>Position</span></div>
+        @for (var i = 0; i < 9; i++)
+        {
+            var row = Model.Rows[i];
+            <div class="lineup-form-row">
+                <span class="batting-spot">@(i + 1)</span>
+                <select class="form-select" name="Rows[@i].CharacterId" aria-label="Batting @(i + 1): player" required>
+                    <option value="">Choose…</option>
+                    @foreach (var c in Model.Roster)
+                    {
+                        <option value="@c.Id" selected="@(row.CharacterId == c.Id)">@c.Name</option>
+                    }
+                </select>
+                <select class="form-select" name="Rows[@i].Position" aria-label="Batting @(i + 1): position" required>
+                    <option value="">Choose…</option>
+                    @foreach (var p in LineupService.Positions)
+                    {
+                        <option value="@p" selected="@(row.Position == p)">@p</option>
+                    }
+                </select>
+            </div>
+        }
+        <div class="d-flex gap-2 mt-3">
+            <button type="submit" class="btn btn-warning">Save lineup</button>
+            <a class="btn btn-outline-light" asp-controller="Teams" asp-action="Show" asp-route-id="@t.Id">Cancel</a>
+        </div>
+    </form>
+
+    @if (Model.IsSaved)
+    {
+        <form method="post" asp-action="Clear" asp-route-teamId="@t.Id" class="mt-3">
+            <button type="submit" class="btn btn-sm btn-outline-secondary">Clear the saved lineup</button>
+            <span class="small text-muted ms-2">The team page goes back to showing their latest game's lineup.</span>
+        </form>
+    }
+}

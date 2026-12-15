@@ -20,14 +20,15 @@ public abstract class SeasonControllerBase(LeagueService league) : Controller
     }
 }
 
-public class HomeController(LeagueService league) : SeasonControllerBase(league)
+public class HomeController(LeagueService league, PostseasonService postseason) : SeasonControllerBase(league)
 {
     [HttpGet("")]
     public async Task<IActionResult> Index(int? season, CancellationToken ct)
     {
         if (await SeasonAsync(season, ct) is not var (s, all)) return NotFound();
 
-        var games = (await League.GamesAsync(s.Id, ct)).Where(g => g.HomeScore is not null).ToList();
+        var allGames = await League.GamesAsync(s.Id, ct);
+        var games = allGames.Where(g => g.HomeScore is not null).ToList();
         var latest = games.Count == 0 ? [] : games.Where(g => g.Stage == games[^1].Stage && g.Week == games[^1].Week
                                                          && g.PlayoffRound == games[^1].PlayoffRound).ToList();
 
@@ -46,6 +47,8 @@ public class HomeController(LeagueService league) : SeasonControllerBase(league)
             Teams = standings.Select(r => new TeamCard(r, rosters.GetValueOrDefault(r.Team.Id)?.Count ?? 0)).ToList(),
             LatestGames = latest,
             Leaders = leaders,
+            Champion = (await postseason.BracketAsync(s.Id, allGames, ct))?.Champion,
+            AwardWinners = (await postseason.AwardsAsync(s.Id, ct)).Where(a => a.Place == 1).OrderBy(a => a.Award).ToList(),
         });
     }
 
@@ -67,13 +70,18 @@ public class StandingsController(LeagueService league) : SeasonControllerBase(le
 }
 
 [Route("schedule")]
-public class ScheduleController(LeagueService league) : SeasonControllerBase(league)
+public class ScheduleController(LeagueService league, PostseasonService postseason) : SeasonControllerBase(league)
 {
     [HttpGet("")]
     public async Task<IActionResult> Index(int? season, CancellationToken ct)
     {
         if (await SeasonAsync(season, ct) is not var (s, all)) return NotFound();
-        return View(new SchedulePage { Season = s, Seasons = all, Games = await League.GamesAsync(s.Id, ct) });
+        var games = await League.GamesAsync(s.Id, ct);
+        return View(new SchedulePage
+        {
+            Season = s, Seasons = all, Games = games,
+            Bracket = await postseason.BracketAsync(s.Id, games, ct),
+        });
     }
 }
 
@@ -102,6 +110,28 @@ public class LeadersController(LeagueService league) : SeasonControllerBase(leag
                 ("Fielding", Boards(StatCategory.Fielding)),
                 ("Hall of shame", Boards(StatCategory.Dubious)),
             ],
+        });
+    }
+}
+
+[Route("awards")]
+public class AwardsController(LeagueService league, PostseasonService postseason) : SeasonControllerBase(league)
+{
+    [HttpGet("")]
+    public async Task<IActionResult> Index(int? season, CancellationToken ct)
+    {
+        // With no ?season=, show the latest season that has awards, not one still being played.
+        season ??= (await postseason.SeasonsWithAwardsAsync(ct)).DefaultIfEmpty().Max() is var n and > 0 ? n : null;
+        if (await SeasonAsync(season, ct) is not var (s, all)) return NotFound();
+
+        var votes = await postseason.AwardsAsync(s.Id, ct);
+        return View(new AwardsPage
+        {
+            Season = s, Seasons = all,
+            Awards = votes.GroupBy(v => v.Award).OrderBy(g => g.Key)
+                .Select(g => new AwardResults(g.Key, g.OrderBy(v => v.Place).ToList()))
+                .ToList(),
+            AllStars = await postseason.AllStarsAsync(s.Id, ct),
         });
     }
 }

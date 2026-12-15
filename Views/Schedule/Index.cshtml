@@ -17,10 +17,21 @@ else if (Model.Season.Number == 1)
     <partial name="_Season1Note" />
 }
 
-@foreach (var group in Model.Games.GroupBy(g => (g.Stage, g.Week, g.PlayoffRound)))
+@if (Model.Bracket is not null)
+{
+    <section class="mb-4" aria-labelledby="playoffs-heading">
+        <h2 id="playoffs-heading">Playoffs</h2>
+        <partial name="_Bracket" model="Model.Bracket" />
+    </section>
+    <h2>Regular season</h2>
+}
+
+@* With a bracket, the playoff games are shown in it rather than listed again here. *@
+@foreach (var group in Model.Games.Where(g => Model.Bracket is null || g.Stage == GameStage.RegularSeason)
+                                  .GroupBy(g => (g.Stage, g.Week, g.PlayoffRound)))
 {
     <h2 class="h6 mt-3">
-        @(group.Key.Stage == GameStage.Playoffs ? $"Playoffs · {group.Key.PlayoffRound}" : $"Week {group.Key.Week}")
+        @(group.Key.Stage == GameStage.Playoffs ? $"Playoffs · {PlayoffNames.Round(group.Key.PlayoffRound!.Value)}" : $"Week {group.Key.Week}")
     </h2>
     <partial name="_GameList" model="group" />
 }

@@ -53,6 +53,32 @@
     }
 </section>
 
+@if (Model.Champion is not null || Model.AwardWinners.Count > 0)
+{
+    <section class="panel honours-strip mb-4" aria-label="Season honours">
+        @if (Model.Champion is { } champ)
+        {
+            <span class="honour honour-champ">
+                <partial name="_TeamBadge" model='new TeamBadge(champ, "sm")' />
+                <span><span class="honour-label">@PlayoffNames.ChampionIcon Champions</span>
+                    <a class="honour-name" asp-controller="Teams" asp-action="Show" asp-route-id="@champ.Id">@champ.Name</a></span>
+            </span>
+        }
+        @foreach (var a in Model.AwardWinners)
+        {
+            <span class="honour @(a.Award == AwardType.Lvp ? "honour-lvp" : null)">
+                <partial name="_Portrait" model='new Portrait(a.Character.Name, ArtKind.Character, "sm")' />
+                <span><span class="honour-label">@PlayoffNames.AwardIcon(a.Award) @PlayoffNames.Award(a.Award)</span>
+                    <a class="honour-name" asp-controller="Characters" asp-action="Show" asp-route-id="@a.CharacterId">@a.Character.Name</a></span>
+            </span>
+        }
+        <span class="honour-links small">
+            <a asp-controller="Schedule" asp-action="Index" asp-route-season="@Model.Season.Number">Playoffs ›</a>
+            <a asp-controller="Awards" asp-action="Index" asp-route-season="@Model.Season.Number">Awards ›</a>
+        </span>
+    </section>
+}
+
 <section class="mb-4">
     <h2><a asp-controller="Standings" asp-action="Index" asp-route-season="@Model.Season.Number">Standings</a></h2>
     @if (Model.Standings.Sum(r => r.GamesPlayed) == 0 && Model.Season.Number == 1)
@@ -68,7 +94,7 @@
 @if (latest is not null)
 {
     <section class="mb-4">
-        <h2>Latest results · @(latest.Week is { } w ? $"Week {w}" : latest.PlayoffRound.ToString())</h2>
+        <h2>Latest results · @(latest.Week is { } w ? $"Week {w}" : PlayoffNames.Round(latest.PlayoffRound!.Value))</h2>
         <partial name="_GameList" model="Model.LatestGames" />
         <a asp-controller="Schedule" asp-action="Index" asp-route-season="@Model.Season.Number">Full schedule ›</a>
     </section>

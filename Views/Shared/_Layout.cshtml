@@ -36,6 +36,7 @@
                         <li class="nav-item"><a class="nav-link @Active("Stats")" asp-controller="Stats" asp-action="Index">Stats</a></li>
                         <li class="nav-item"><a class="nav-link @Active("Characters")" asp-controller="Characters" asp-action="Index">Characters</a></li>
                         <li class="nav-item"><a class="nav-link @Active("Records")" asp-controller="Records" asp-action="Index">Records</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Awards")" asp-controller="Awards" asp-action="Index">Awards</a></li>
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             <li class="nav-item dropdown">

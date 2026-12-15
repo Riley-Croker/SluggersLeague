@@ -64,7 +64,7 @@ public static class LeagueHistory
     /// </summary>
     public static readonly Season1Game[] Season1Games =
     [
-        new(1, "Fireballs", "Knights", 12, 9),   // "FIRST GAME in ASS history"
+        new(1, "Fireballs", "Knights", 12, 9),   // the first game in league history
         new(1, "Fireballs", "Bows", 4, 2),
         new(1, "Monsters", "Monkeys", 1, 7),
         new(1, "Wilds", "Muscles", 8, 4),
@@ -110,5 +110,71 @@ public static class LeagueHistory
             ("Boo", "Muscles", "Smarts"), ("Peach", "Muscles", "Smarts"),
             ("Waluigi", "Smarts", "Muscles"), ("Green Toad", "Smarts", "Muscles"),
         ]),
+    ];
+
+    // ---- Season 2 postseason -------------------------------------------------------------------
+
+    /// <summary>A playoff game kept only as a score (the sheet has no playoff box scores).</summary>
+    public record PlayoffGame(int Game, string Away, string Home, int AwayScore, int HomeScore, string? Field = null);
+
+    /// <summary>A playoff series, better seed first. Games is empty when only the winner is known.</summary>
+    public record PlayoffSeriesResult(
+        PlayoffRound Round, Division? Division, string HigherSeed, string LowerSeed, string Winner, PlayoffGame[] Games);
+
+    /// <summary>
+    /// Season 2's playoffs, from the league chat (Riley, 14 Dec 2026). The Division Series were
+    /// one game each. Nobody kept the Division Championship scores, only who went through.
+    /// The Right Division Series game is stored as posted (Monsters at the Muscles, Daisy Cruiser), even though
+    /// Fire Bro, a Monster, won it with a walk-off in the bottom of the 8th.
+    /// </summary>
+    public static readonly PlayoffSeriesResult[] Season2Playoffs =
+    [
+        new(PlayoffRound.DivisionSeries, Division.Left, "Rookies", "Smarts", "Rookies",
+            [new(1, "Smarts", "Rookies", 1, 3)]),
+        new(PlayoffRound.DivisionSeries, Division.Right, "Muscles", "Monsters", "Monsters",
+            [new(1, "Monsters", "Muscles", 1, 0, "Daisy Cruiser")]),
+        new(PlayoffRound.DivisionChampionship, Division.Left, "Fireballs", "Rookies", "Rookies", []),
+        new(PlayoffRound.DivisionChampionship, Division.Right, "Monkeys", "Monsters", "Monkeys", []),
+        new(PlayoffRound.Championship, null, "Monkeys", "Rookies", "Monkeys",
+        [
+            new(1, "Rookies", "Monkeys", 2, 5, "DK Jungle"),
+            new(2, "Monkeys", "Rookies", 3, 2, "Wario City"),
+        ]),
+    ];
+
+    /// <summary>
+    /// Season 2's All-Stars, from the ALLSTARS block on the sheet's Standings tab. The sheet
+    /// spells Kritter "Ritter".
+    /// </summary>
+    public static readonly (Division Division, string Position, string Character)[] Season2AllStars =
+    [
+        (Division.Left, "C", "Birdo"), (Division.Left, "1B", "King K. Rool"), (Division.Left, "2B", "Kritter"),
+        (Division.Left, "SS", "Hammer Bro"), (Division.Left, "3B", "Mario"), (Division.Left, "RF", "Blue Dry Bones"),
+        (Division.Left, "CF", "Toadette"), (Division.Left, "LF", "Daisy"), (Division.Left, "P", "Bowser Jr."),
+        (Division.Right, "C", "Wario"), (Division.Right, "1B", "Red Magikoopa"), (Division.Right, "2B", "Waluigi"),
+        (Division.Right, "SS", "Boomerang Bro"), (Division.Right, "3B", "Diddy Kong"), (Division.Right, "RF", "Green Parakoopa"),
+        (Division.Right, "CF", "Yoshi"), (Division.Right, "LF", "Yellow Toad"), (Division.Right, "P", "Donkey Kong"),
+    ];
+
+    /// <summary>One finalist in an award vote. FirstPlace is null where the post didn't say.</summary>
+    public record AwardResult(AwardType Award, int Place, string Character, int Points, int? FirstPlace = null);
+
+    /// <summary>Season 2's awards, voted by the owners (results posted in the league chat).</summary>
+    public static readonly AwardResult[] Season2Awards =
+    [
+        new(AwardType.Mvp, 1, "Birdo", 40, FirstPlace: 2),
+        new(AwardType.Mvp, 2, "Boomerang Bro", 38, FirstPlace: 2),
+        new(AwardType.Mvp, 3, "Donkey Kong", 35),
+        new(AwardType.Mvp, 4, "Mario", 33),
+        new(AwardType.Mvp, 5, "Wario", 10),
+        new(AwardType.CyWiggler, 1, "Donkey Kong", 57, FirstPlace: 5),
+        new(AwardType.CyWiggler, 2, "Bowser Jr.", 34),
+        new(AwardType.CyWiggler, 3, "Boo", 31),
+        new(AwardType.PlatinumGlove, 1, "Blue Kritter", 48, FirstPlace: 3),
+        new(AwardType.PlatinumGlove, 2, "Boomerang Bro", 45),
+        new(AwardType.PlatinumGlove, 3, "Yoshi", 29),
+        new(AwardType.Lvp, 1, "Baby Mario", 47, FirstPlace: 6),
+        new(AwardType.Lvp, 2, "Blue Mii", 25),
+        new(AwardType.Lvp, 3, "Blue Magikoopa", 24),
     ];
 }

@@ -40,6 +40,15 @@
             @if (career is not null && career.HomeRuns > 0) { <span class="chip">@career.HomeRuns HR</span> }
             @if (career is not null && career.Wins > 0) { <span class="chip">@career.Wins W</span> }
         </div>
+        @if (Model.Honours.Count > 0)
+        {
+            <div class="trophy-chips mt-2" aria-label="Honours">
+                @foreach (var h in Model.Honours)
+                {
+                    <a class="trophy-chip @h.Kind" href="@h.Href" title="@h.Title">@h.Text</a>
+                }
+            </div>
+        }
         @if (r?.StarSwing is not null)
         {
             <div class="small text-muted mt-2">Star swing: @r.StarSwing · Star pitch: @r.StarPitch</div>
@@ -82,7 +91,7 @@
 else
 {
     <section>
-        <h2>By season</h2>
+        <h2 id="by-season">By season</h2>
         <partial name="_StatTables" model="Model.Seasons" />
         @if (Model.Seasons.Rows.Any(r => r.Label == "Season 1"))
         {
@@ -118,7 +127,7 @@ else
                         <tr>
                             <td>
                                 <a asp-controller="Games" asp-action="Show" asp-route-id="@g.Id">
-                                    S@(l.Season.Number) @(g.Week is { } w ? $"W{w}" : g.PlayoffRound.ToString())
+                                    S@(l.Season.Number) @(g.Week is { } w ? $"W{w}" : "Playoffs")
                                 </a>
                                 <span class="text-muted small">@(isHome ? "vs" : "@") @opponent</span>
                             </td>

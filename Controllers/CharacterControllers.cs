@@ -70,7 +70,7 @@ public class StatsController(SluggersDbContext db, LeagueService league) : Contr
 }
 
 [Route("characters")]
-public class CharactersController(SluggersDbContext db, LeagueService league) : Controller
+public class CharactersController(SluggersDbContext db, LeagueService league, PostseasonService postseason) : Controller
 {
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken ct)
@@ -126,6 +126,40 @@ public class CharactersController(SluggersDbContext db, LeagueService league) : 
                 rows.Add(new StatTableRow($"Season {season.Season.Number}", null, "all teams",
                     StatTotals.Of(season.Lines), season.Season.InningsPerGame, IsTotal: true));
         }
+        // Honours: each season's go on its last row; the header counts the wins.
+        var champion = await postseason.ChampionshipSeasonsAsync(id, ct);
+        var allStar = await postseason.AllStarSeasonsAsync(id, ct);
+        var awards = await postseason.AwardFinishesAsync(id, ct);
+        string Schedule(int n) => Url.Action("Index", "Schedule", new { season = n })!;
+        string Awards(int n, string? fragment = null) => Url.Action("Index", "Awards", new { season = n }, null, null, fragment)!;
+        List<Honour> HonoursIn(int n) =>
+        [
+            .. champion.Where(s => s == n).Select(_ => new Honour($"{PlayoffNames.ChampionIcon} Champion", "gold", Schedule(n))),
+            .. allStar.Where(s => s == n).Select(_ => new Honour($"{PlayoffNames.AllStarIcon} All-Star", null, Awards(n, "all-stars"))),
+            .. awards.Where(a => a.SeasonNumber == n).OrderBy(a => a.Place).ThenBy(a => a.Award).Select(a => new Honour(
+                $"{PlayoffNames.AwardIcon(a.Award)} {PlayoffNames.Award(a.Award)}" + (a.Place == 1 ? "" : $" {PlayoffNames.Ordinal(a.Place)}"),
+                a.Place != 1 ? null : a.Award == AwardType.Lvp ? "shame" : "gold", Awards(n))),
+        ];
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var isLastOfSeason = i == rows.Count - 1 || rows[i + 1].Label != rows[i].Label;
+            if (isLastOfSeason && int.TryParse(rows[i].Label.Replace("Season ", ""), out var n))
+                rows[i] = rows[i] with { Honours = HonoursIn(n) };
+        }
+
+        HonourCount? Count(string icon, string name, string? kind, List<int> seasons, Func<int, string> href) =>
+            seasons.Count == 0 ? null
+                : new HonourCount(icon, name, kind, seasons, seasons.Count == 1 ? href(seasons[0]) : "#by-season");
+        var honours = new[]
+        {
+            Count(PlayoffNames.ChampionIcon, "Champion", "gold", champion, Schedule),
+            Count(PlayoffNames.AllStarIcon, "All-Star", null, allStar, n => Awards(n, "all-stars")),
+        }.Concat(Enum.GetValues<AwardType>().Select(award => Count(PlayoffNames.AwardIcon(award), PlayoffNames.Award(award),
+            award == AwardType.Lvp ? "shame" : "gold",
+            awards.Where(a => a.Award == award && a.Place == 1).Select(a => a.SeasonNumber).Order().ToList(),
+            n => Awards(n))))
+        .OfType<HonourCount>().ToList();
+
         if (lines.Count > 0)
             rows.Add(new StatTableRow("Career", null, null, StatTotals.Of(lines), IsTotal: true));
 
@@ -139,6 +173,7 @@ public class CharactersController(SluggersDbContext db, LeagueService league) : 
             GameLog = lines.Where(l => l.Game is not null)
                 .OrderBy(l => l.Season.Number).ThenBy(l => l.Game!.Stage).ThenBy(l => l.Game!.Week)
                 .ThenBy(l => l.Game!.PlayedAt).ThenBy(l => l.GameId).ToList(),
+            Honours = honours,
         });
     }
 }

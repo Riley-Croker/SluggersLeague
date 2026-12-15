@@ -28,7 +28,7 @@
     <div class="stadium-body">
         <div class="meta small mb-2">
             <a class="text-white" asp-controller="Schedule" asp-action="Index" asp-route-season="@g.Season.Number">Season @g.Season.Number</a> ·
-            @(g.Week is { } w ? $"Week {w}" : $"{g.PlayoffRound} game {g.SeriesGameNumber}")
+            @(g.Week is { } w ? $"Week {w}" : $"{PlayoffNames.Round(g.PlayoffRound!.Value)} game {g.SeriesGameNumber}")
             @if (g.TimeOfDay is not null) { <text>· @g.TimeOfDay game</text> }
             @if (g.PlayedAt is { } at) { <text>· @at.ToString("ddd d MMM yyyy")</text> }
         </div>
@@ -61,7 +61,7 @@
     <p class="text-muted">
         @(g.Season.Number == 1
             ? "Season 1 kept only season totals, so its games have no box scores. Nobody recorded who was home, either."
-            : "No box score was entered for this game.")
+            : "No box score was kept for this game, only the final score.")
     </p>
 }
 else

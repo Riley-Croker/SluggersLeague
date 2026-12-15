@@ -3,7 +3,7 @@
     var g = Model.Game;
     var f = Model.Form;
     ViewData["Title"] = $"Enter {g.AwayTeam.Name} @ {g.HomeTeam.Name}";
-    var when = g.Week is { } w ? $"Week {w}" : $"{g.PlayoffRound} game {g.SeriesGameNumber}";
+    var when = g.Week is { } w ? $"Week {w}" : $"{PlayoffNames.Round(g.PlayoffRound!.Value)} game {g.SeriesGameNumber}";
 
     // Number columns, in box-score order: (field name, heading, tooltip).
     var batting = new[] {

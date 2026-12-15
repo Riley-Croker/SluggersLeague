@@ -1,0 +1,39 @@
+@model Ballpark
+@* Nine players standing at their positions on a ballpark (All-Star teams, team lineups). Positions are percentages of a square field. *@
+@{
+    var spots = new Dictionary<string, (double X, double Y)>
+    {
+        ["CF"] = (50, 22), ["LF"] = (20, 37), ["RF"] = (80, 37),
+        ["SS"] = (38, 55), ["2B"] = (62, 55),
+        ["3B"] = (24, 71), ["1B"] = (76, 71),
+        ["P"] = (50, 71), ["C"] = (50, 87),
+    };
+}
+<figure class="allstar-field" aria-label="@Model.Label">
+    <svg class="allstar-park" viewBox="0 0 100 100" aria-hidden="true">
+        <path class="park-wall" d="M50 98 L0 48 A52 52 0 0 1 100 48 Z" />
+        <path class="park-grass" d="M50 96 L3 49 A49 49 0 0 1 97 49 Z" />
+        <path class="park-dirt" d="M50 94 L24 68 A37 37 0 0 1 76 68 Z" />
+        <polygon class="park-infield" points="50,87 63,74 50,61 37,74" />
+        <line class="park-chalk" x1="50" y1="94" x2="3" y2="47" />
+        <line class="park-chalk" x1="50" y1="94" x2="97" y2="47" />
+        <circle class="park-dirt" cx="50" cy="74" r="3" />
+        <rect class="park-base" x="61.6" y="72.6" width="2.8" height="2.8" transform="rotate(45 63 74)" />
+        <rect class="park-base" x="48.6" y="59.6" width="2.8" height="2.8" transform="rotate(45 50 61)" />
+        <rect class="park-base" x="35.6" y="72.6" width="2.8" height="2.8" transform="rotate(45 37 74)" />
+        <polygon class="park-base" points="48.5,90 51.5,90 51.5,91.5 50,93 48.5,91.5" />
+    </svg>
+    @foreach (var p in Model.Spots)
+    {
+        if (!spots.TryGetValue(p.Position, out var at)) { continue; }
+        <a class="allstar-spot" style="left: @at.X%; top: @at.Y%"
+           asp-controller="Characters" asp-action="Show" asp-route-id="@p.CharacterId" title="@p.Title">
+            <partial name="_Portrait" model='new Portrait(p.Name, ArtKind.Character, "sm")' />
+            <span class="allstar-name"><b>@p.Position</b> @p.Name</span>
+        </a>
+    }
+    @if (Model.Caption is not null)
+    {
+        <figcaption class="allstar-caption">@Model.Caption</figcaption>
+    }
+</figure>

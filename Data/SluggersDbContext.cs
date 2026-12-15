@@ -21,6 +21,10 @@ public class SluggersDbContext(DbContextOptions<SluggersDbContext> options) : Db
     public DbSet<Game> Games => Set<Game>();
     public DbSet<StatLine> StatLines => Set<StatLine>();
     public DbSet<RosterMove> RosterMoves => Set<RosterMove>();
+    public DbSet<PlayoffSeries> PlayoffSeries => Set<PlayoffSeries>();
+    public DbSet<AwardVote> AwardVotes => Set<AwardVote>();
+    public DbSet<AllStar> AllStars => Set<AllStar>();
+    public DbSet<LineupSpot> LineupSpots => Set<LineupSpot>();
     public DbSet<Editor> Editors => Set<Editor>();
 
     /// <summary>The database server's version string, e.g. "12.3.2-MariaDB".</summary>
@@ -39,6 +43,7 @@ public class SluggersDbContext(DbContextOptions<SluggersDbContext> options) : Db
         configurationBuilder.Properties<PlayoffRound>().HaveConversion<string>().HaveMaxLength(25);
         configurationBuilder.Properties<TimeOfDay>().HaveConversion<string>().HaveMaxLength(10);
         configurationBuilder.Properties<RosterMoveType>().HaveConversion<string>().HaveMaxLength(10);
+        configurationBuilder.Properties<AwardType>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<EditorRole>().HaveConversion<string>().HaveMaxLength(10);
 
         // Every string column gets an explicit length (varchar(100)) instead of longtext.
@@ -157,6 +162,66 @@ public class SluggersDbContext(DbContextOptions<SluggersDbContext> options) : Db
                 // lack them (imported seasons don't record draft order).
                 t.HasCheckConstraint("ck_roster_moves_draft_fields",
                     "type = 'Draft' OR (draft_round IS NULL AND draft_pick IS NULL)");
+            });
+        });
+
+        // ---- Postseason -------------------------------------------------------------------
+        modelBuilder.Entity<PlayoffSeries>(e =>
+        {
+            e.HasOne(p => p.HigherSeedTeam).WithMany().HasForeignKey(p => p.HigherSeedTeamId);
+            e.HasOne(p => p.LowerSeedTeam).WithMany().HasForeignKey(p => p.LowerSeedTeamId);
+            e.HasOne(p => p.WinnerTeam).WithMany().HasForeignKey(p => p.WinnerTeamId);
+
+            // One series per round per side of the bracket.
+            e.HasIndex(p => new { p.SeasonId, p.Round, p.Division }).IsUnique();
+
+            e.ToTable(t =>
+            {
+                t.HasCheckConstraint("ck_playoff_series_two_teams", "higher_seed_team_id <> lower_seed_team_id");
+                t.HasCheckConstraint("ck_playoff_series_winner",
+                    "winner_team_id IS NULL OR winner_team_id IN (higher_seed_team_id, lower_seed_team_id)");
+                // Only the Championship joins the two sides of the bracket.
+                t.HasCheckConstraint("ck_playoff_series_division",
+                    "(round = 'Championship') = (division IS NULL)");
+            });
+        });
+
+        modelBuilder.Entity<AwardVote>(e =>
+        {
+            e.HasIndex(a => new { a.SeasonId, a.Award, a.CharacterId }).IsUnique();
+            // Character pages: "every award this character got votes for".
+            e.HasIndex(a => a.CharacterId);
+
+            e.ToTable(t =>
+            {
+                t.HasCheckConstraint("ck_award_votes_numbers",
+                    "place >= 1 AND points >= 0 AND (first_place_votes IS NULL OR first_place_votes >= 0)");
+            });
+        });
+
+        modelBuilder.Entity<AllStar>(e =>
+        {
+            e.Property(a => a.Position).HasMaxLength(2);
+            // One player per position per division, and a character makes it once a season.
+            e.HasIndex(a => new { a.SeasonId, a.Division, a.Position }).IsUnique();
+            e.HasIndex(a => new { a.SeasonId, a.CharacterId }).IsUnique();
+            e.ToTable(t => t.HasCheckConstraint("ck_all_stars_position",
+                "position IN ('P','C','1B','2B','3B','SS','LF','CF','RF')"));
+        });
+
+        // ---- Lineups ------------------------------------------------------------------------
+        modelBuilder.Entity<LineupSpot>(e =>
+        {
+            e.Property(l => l.Position).HasMaxLength(2);
+            // Nine different players, nine different batting spots, nine different positions.
+            e.HasIndex(l => new { l.TeamId, l.BattingOrder }).IsUnique();
+            e.HasIndex(l => new { l.TeamId, l.Position }).IsUnique();
+            e.HasIndex(l => new { l.TeamId, l.CharacterId }).IsUnique();
+            e.ToTable(t =>
+            {
+                t.HasCheckConstraint("ck_lineup_spots_order", "batting_order BETWEEN 1 AND 9");
+                t.HasCheckConstraint("ck_lineup_spots_position",
+                    "position IN ('P','C','1B','2B','3B','SS','LF','CF','RF')");
             });
         });
 

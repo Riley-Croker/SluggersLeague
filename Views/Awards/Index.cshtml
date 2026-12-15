@@ -1,0 +1,89 @@
+@model AwardsPage
+@inject ArtService Art
+@{ ViewData["Title"] = $"Awards · Season {Model.Season.Number}"; }
+
+<h1>Awards</h1>
+<partial name="_SeasonPicker" model="Model" />
+
+@if (Model.Awards.Count == 0)
+{
+    <p class="text-muted">
+        @(Model.Season.Status == SeasonStatus.Complete
+            ? $"No awards were recorded for season {Model.Season.Number}."
+            : $"Season {Model.Season.Number}'s awards are voted on once the season is over.")
+    </p>
+}
+else
+{
+    <p class="small text-muted">Voted by the owners. Points come from their ranked ballots.</p>
+    <div class="award-grid">
+        @foreach (var award in Model.Awards)
+        {
+            var winner = award.Winner;
+            var top = Math.Max(1, winner.Points);
+            var lvp = award.Award == AwardType.Lvp;
+            <section class="panel award-card @(lvp ? "award-lvp" : null)" aria-labelledby="award-@award.Award">
+                <div class="award-head">
+                    <h2 class="award-name" id="award-@award.Award"><span aria-hidden="true">@PlayoffNames.AwardIcon(award.Award)</span> @PlayoffNames.Award(award.Award)</h2>
+                    <span class="award-blurb">@PlayoffNames.AwardBlurb(award.Award)</span>
+                </div>
+                <div class="award-winner">
+                    <div class="award-stage">
+                        @if (Art.FindFullArt(winner.Character.Name) is { } fullArt)
+                        {
+                            <img class="award-art" src="@Url.Content(fullArt)" asp-append-version="true" alt="@winner.Character.Name" loading="lazy" />
+                        }
+                        else
+                        {
+                            <partial name="_Portrait" model='new Portrait(winner.Character.Name, ArtKind.Character, "xl")' />
+                        }
+                    </div>
+                    <div>
+                        <a class="award-winner-name" asp-controller="Characters" asp-action="Show" asp-route-id="@winner.CharacterId">@winner.Character.Name</a>
+                        <div class="small text-muted">
+                            @if (winner.Team is not null)
+                            {
+                                <a asp-controller="Teams" asp-action="Show" asp-route-id="@winner.Team.Id">@winner.Team.Name</a><text> · </text>
+                            }
+                            @winner.Points pts
+                            @if (winner.FirstPlaceVotes is int fp)
+                            {
+                                <text> · @fp first-place vote@(fp == 1 ? "" : "s")</text>
+                            }
+                        </div>
+                    </div>
+                </div>
+                <ol class="award-finalists" start="2">
+                    @foreach (var v in award.Finalists.Skip(1))
+                    {
+                        <li>
+                            <div class="award-finalist">
+                                <span class="award-place">@PlayoffNames.Ordinal(v.Place)</span>
+                                <a asp-controller="Characters" asp-action="Show" asp-route-id="@v.CharacterId">@v.Character.Name</a>
+                                <span class="small text-muted">@v.Team?.Name</span>
+                                <span class="award-points">@v.Points</span>
+                            </div>
+                            <div class="award-bar" aria-hidden="true"><span style="width: @(Math.Round(100.0 * v.Points / top))%"></span></div>
+                        </li>
+                    }
+                </ol>
+            </section>
+        }
+    </div>
+}
+
+@if (Model.AllStars.Count > 0)
+{
+    <section class="mt-4" id="all-stars" aria-labelledby="all-stars-heading">
+        <h2 id="all-stars-heading"><span aria-hidden="true">@PlayoffNames.AllStarIcon</span> All-Stars</h2>
+        <div class="allstar-fields">
+            @foreach (var group in Model.AllStars.GroupBy(a => a.Division).OrderBy(g => g.Key))
+            {
+                var park = new Ballpark($"{group.Key} Division", $"{group.Key} Division All-Stars",
+                    group.Select(p => new BallparkSpot(p.Position, p.CharacterId, p.Character.Name,
+                        p.Team is null ? p.Character.Name : $"{p.Character.Name} · {p.Team.Name}")).ToList());
+                <partial name="_Ballpark" model="park" />
+            }
+        </div>
+    </section>
+}

@@ -1,0 +1,83 @@
+@model TeamPage
+@* The lineup two ways: players on the field, or the batting order. Bootstrap tabs switch between them. *@
+@{
+    var t = Model.Team;
+    var lineup = Model.Lineup;
+    var editor = User.Identity?.IsAuthenticated == true;
+}
+<section class="mb-4" aria-labelledby="lineup-heading">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <h2 id="lineup-heading" class="mb-0">Lineup</h2>
+        @if (lineup is not null)
+        {
+            <ul class="nav nav-pills lineup-tabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="lineup-field-tab" data-bs-toggle="pill" data-bs-target="#lineup-field"
+                            type="button" role="tab" aria-controls="lineup-field" aria-selected="true">Field</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="lineup-order-tab" data-bs-toggle="pill" data-bs-target="#lineup-order"
+                            type="button" role="tab" aria-controls="lineup-order" aria-selected="false">Batting order</button>
+                </li>
+            </ul>
+        }
+        @if (editor)
+        {
+            <a class="btn btn-sm btn-outline-warning ms-auto" asp-controller="Lineups" asp-action="Edit" asp-route-teamId="@t.Id">
+                @(lineup?.IsSaved == true ? "Edit lineup" : "Set lineup")
+            </a>
+        }
+    </div>
+
+    @if (lineup is null)
+    {
+        <p class="text-muted">
+            @(t.Season.Status == SeasonStatus.Complete
+                ? "No lineup was kept for this season."
+                : $"No lineup yet. It shows up once the team plays a game{(editor ? ", or set one now" : "")}.")
+        </p>
+    }
+    else
+    {
+        <p class="small text-muted mb-2">
+            @if (lineup.IsSaved)
+            {
+                <text>Set by an editor.</text>
+            }
+            else if (lineup.FromGame is { } g)
+            {
+                var opponent = g.HomeTeamId == t.Id ? g.AwayTeam : g.HomeTeam;
+                <text>From their latest game, </text>
+                <a asp-controller="Games" asp-action="Show" asp-route-id="@g.Id">@(g.Week is { } w ? $"week {w}" : "playoffs") @(g.HomeTeamId == t.Id ? "vs" : "at") the @opponent.Name</a><text>.</text>
+            }
+        </p>
+        <div class="tab-content lineup-panes">
+            <div class="tab-pane fade show active" id="lineup-field" role="tabpanel" aria-labelledby="lineup-field-tab" tabindex="0">
+                @{
+                    var park = new Ballpark(null, $"{t.Name} lineup on the field",
+                        lineup.Entries.Select(e => new BallparkSpot(e.Position, e.Character.Id, e.Character.Name,
+                            $"{e.Character.Name} · batting {PlayoffNames.Ordinal(e.Order)}")).ToList());
+                }
+                <div class="lineup-park"><partial name="_Ballpark" model="park" /></div>
+            </div>
+            <div class="tab-pane fade" id="lineup-order" role="tabpanel" aria-labelledby="lineup-order-tab" tabindex="0">
+                <ol class="batting-order">
+                    @foreach (var e in lineup.Entries)
+                    {
+                        var s = Model.PlayerTotals.GetValueOrDefault(e.Character.Id);
+                        <li>
+                            <span class="batting-spot">@e.Order</span>
+                            <partial name="_Portrait" model='new Portrait(e.Character.Name, ArtKind.Character, "sm")' />
+                            <a class="batting-name" asp-controller="Characters" asp-action="Show" asp-route-id="@e.Character.Id">@e.Character.Name</a>
+                            <span class="chip">@e.Position</span>
+                            @if (s is not null && s.HasBatting)
+                            {
+                                <span class="batting-stats">@Format.Rate(s.Average) AVG · @Format.Rate(s.Ops) OPS</span>
+                            }
+                        </li>
+                    }
+                </ol>
+            </div>
+        </div>
+    }
+</section>

@@ -1,0 +1,71 @@
+@model Bracket
+@* The playoffs as a bracket: Division Series → Division Championship → Grand Slam Series. *@
+@{
+    var columns = new[]
+    {
+        (Title: PlayoffNames.Round(PlayoffRound.DivisionSeries), Round: PlayoffRound.DivisionSeries, Divisions: new Division?[] { Division.Left, Division.Right }),
+        (Title: PlayoffNames.Round(PlayoffRound.DivisionChampionship), Round: PlayoffRound.DivisionChampionship, Divisions: new Division?[] { Division.Left, Division.Right }),
+        (Title: PlayoffNames.Round(PlayoffRound.Championship), Round: PlayoffRound.Championship, Divisions: new Division?[] { null }),
+    };
+}
+@if (Model.Champion is { } champ && Model.Final is { } finalSeries)
+{
+    <div class="panel champion-banner mb-3">
+        <partial name="_TeamBadge" model='new TeamBadge(champ, "lg")' />
+        <div>
+            <div class="eyebrow">@PlayoffNames.ChampionIcon Champions</div>
+            <div class="champion-name">
+                <a asp-controller="Teams" asp-action="Show" asp-route-id="@champ.Id">@champ.Name</a>
+            </div>
+            <div class="small text-muted">
+                @(champ.Owner?.Name)@(champ.Owner is null ? "" : " · ")won the Grand Slam Series@(finalSeries.Score is { } sc ? $" {sc}" : "") over the @(finalSeries.Loser?.Name)
+            </div>
+        </div>
+    </div>
+}
+<div class="bracket">
+    @foreach (var col in columns)
+    {
+        <div class="bracket-round">
+            <h3 class="bracket-round-title">@col.Title</h3>
+            @foreach (var division in col.Divisions)
+            {
+                var bs = Model.Get(col.Round, division);
+                if (bs is null) { continue; }
+                var s = bs.Series;
+                var final = col.Round == PlayoffRound.Championship;
+                <div class="panel bracket-series @(final ? "bracket-final" : null)">
+                    <div class="bracket-series-name">@(division is null ? "Best of 3" : $"{division} Division")</div>
+                    @foreach (var team in new[] { s.HigherSeedTeam, s.LowerSeedTeam })
+                    {
+                        var won = s.WinnerTeamId == team.Id;
+                        <div class="bracket-team @(won ? "winner" : null)">
+                            @if (!final && team.PlayoffSeed is int seed) { <span class="bracket-seed">@seed</span> }
+                            <partial name="_TeamBadge" model='new TeamBadge(team, "xs")' />
+                            <a asp-controller="Teams" asp-action="Show" asp-route-id="@team.Id">@team.Name</a>
+                            <span class="bracket-wins">
+                                @if (bs.HasScores) { @bs.WinsFor(team.Id) }
+                                else if (won) { <span title="Won the series">✓</span> }
+                            </span>
+                        </div>
+                    }
+                    <div class="bracket-games">
+                        @if (!bs.HasScores)
+                        {
+                            <span>Scores weren't kept</span>
+                        }
+                        @foreach (var g in bs.Games.Where(g => g.HomeScore is not null))
+                        {
+                            var homeWon = g.HomeScore > g.AwayScore;
+                            var (w, l) = homeWon ? (g.HomeTeam, g.AwayTeam) : (g.AwayTeam, g.HomeTeam);
+                            var (ws, ls) = homeWon ? (g.HomeScore, g.AwayScore) : (g.AwayScore, g.HomeScore);
+                            <a asp-controller="Games" asp-action="Show" asp-route-id="@g.Id">
+                                @(bs.Games.Count > 1 ? $"G{g.SeriesGameNumber} · " : "")@w.Name @ws–@ls@(g.Field is null ? "" : $" · {g.Field.Name}") ›
+                            </a>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
