@@ -72,14 +72,20 @@ public class LeagueService(SluggersDbContext db)
     /// here rather than in SQL, where the enums are stored as names and would sort
     /// alphabetically (Playoffs before RegularSeason).
     /// </summary>
-    public async Task<List<Game>> GamesAsync(int seasonId, CancellationToken ct = default) =>
-        (await db.Games.AsNoTracking()
+    public async Task<List<Game>> GamesAsync(int seasonId, CancellationToken ct = default)
+    {
+        var games = await db.Games.AsNoTracking()
             .Include(g => g.HomeTeam).Include(g => g.AwayTeam).Include(g => g.Field)
             .Where(g => g.SeasonId == seasonId)
-            .ToListAsync(ct))
-        .OrderBy(g => g.Stage).ThenBy(g => g.Week).ThenBy(g => g.PlayoffRound)
-        .ThenBy(g => g.SeriesGameNumber).ThenBy(g => g.PlayedAt).ThenBy(g => g.Id)
-        .ToList();
+            .ToListAsync(ct);
+        var withLines = (await db.StatLines.Where(l => l.SeasonId == seasonId && l.GameId != null)
+            .Select(l => l.GameId!.Value).Distinct().ToListAsync(ct)).ToHashSet();
+        foreach (var g in games) g.HasBoxScore = withLines.Contains(g.Id);
+
+        return games.OrderBy(g => g.Stage).ThenBy(g => g.Week).ThenBy(g => g.PlayoffRound)
+            .ThenBy(g => g.SeriesGameNumber).ThenBy(g => g.PlayedAt).ThenBy(g => g.Id)
+            .ToList();
+    }
 
     /// <summary>
     /// Standings, best first. The league's tiebreaker for teams with the same record is run
@@ -149,7 +155,8 @@ public class LeagueService(SluggersDbContext db)
     /// </summary>
     public async Task<Qualifiers> QualifiersAsync(Season season, CancellationToken ct = default)
     {
-        var played = await db.Games.Where(g => g.SeasonId == season.Id && g.HomeScore != null)
+        // Playoff games have no stat lines, so only the regular season sets the bar.
+        var played = await db.Games.Where(g => g.SeasonId == season.Id && g.HomeScore != null && g.Stage == GameStage.RegularSeason)
             .Select(g => new { g.HomeTeamId, g.AwayTeamId }).ToListAsync(ct);
         if (played.Count > 0)
             return Qualifiers.For(played.SelectMany(g => new[] { g.HomeTeamId, g.AwayTeamId })

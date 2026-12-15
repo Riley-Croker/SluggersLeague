@@ -4,12 +4,13 @@
 <h1>Standings</h1>
 <partial name="_SeasonPicker" model="Model" />
 
-@if (Model.Rows.Sum(r => r.GamesPlayed) == 0 && Model.Season.Number == 1)
+<partial name="_StandingsTable" model="Model.Rows" />
+@if (Model.Season.Number == 1) { <partial name="_Season1Note" /> }
+
+@if (Model.SeedNotes.Count > 0)
 {
-    <p class="text-muted">Season 1 was cut short, and only season totals were kept, so there are no standings.</p>
-}
-else
-{
-    <partial name="_StandingsTable" model="Model.Rows" />
-    @if (Model.Season.Number == 1) { <partial name="_Season1Note" /> }
+    <p class="small text-muted mt-2">
+        Ties are ranked by run differential. Playoff seeds are as the league played them:
+        @string.Join(" ", Model.SeedNotes)
+    </p>
 }

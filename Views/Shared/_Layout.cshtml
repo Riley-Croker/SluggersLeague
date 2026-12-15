@@ -8,6 +8,18 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Lilita+One&display=swap" />
     <title>@ViewData["Title"] - Sluggers League</title>
+    @{
+        var description = ViewData["Description"] as string
+            ?? "Scores, standings, stats and awards for a Mario Super Sluggers draft league among friends.";
+    }
+    <meta name="description" content="@description" />
+    @* Link previews in group chats (Discord, iMessage and the like). *@
+    <meta property="og:site_name" content="Sluggers League" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="@ViewData["Title"]" />
+    <meta property="og:description" content="@description" />
+    <meta property="og:url" content="@($"{Context.Request.Scheme}://{Context.Request.Host}{Context.Request.PathBase}{Context.Request.Path}{Context.Request.QueryString}")" />
+    <link rel="icon" href="~/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/SluggersLeague.styles.css" asp-append-version="true" />
@@ -15,8 +27,12 @@
 <body>
     @{
         var controller = ViewContext.RouteData.Values["controller"]?.ToString();
-        string? Active(string c) => c == controller ? "active" : null;
+        // Team pages belong under Standings and game pages under Schedule.
+        var section = controller switch { "Teams" => "Standings", "Games" or "GameEntry" => "Schedule", _ => controller };
+        string? Active(string c) => c == section ? "active" : null;
+        string? Current(string c) => c == section ? "page" : null;
     }
+    <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
         <nav class="navbar navbar-expand-md navbar-dark">
             <div class="container">
@@ -30,13 +46,13 @@
                 </button>
                 <div class="collapse navbar-collapse" id="site-nav">
                     <ul class="navbar-nav ms-auto">
-                        <li class="nav-item"><a class="nav-link @Active("Standings")" asp-controller="Standings" asp-action="Index">Standings</a></li>
-                        <li class="nav-item"><a class="nav-link @Active("Schedule")" asp-controller="Schedule" asp-action="Index">Schedule</a></li>
-                        <li class="nav-item"><a class="nav-link @Active("Leaders")" asp-controller="Leaders" asp-action="Index">Leaders</a></li>
-                        <li class="nav-item"><a class="nav-link @Active("Stats")" asp-controller="Stats" asp-action="Index">Stats</a></li>
-                        <li class="nav-item"><a class="nav-link @Active("Characters")" asp-controller="Characters" asp-action="Index">Characters</a></li>
-                        <li class="nav-item"><a class="nav-link @Active("Records")" asp-controller="Records" asp-action="Index">Records</a></li>
-                        <li class="nav-item"><a class="nav-link @Active("Awards")" asp-controller="Awards" asp-action="Index">Awards</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Standings")" aria-current="@Current("Standings")" asp-controller="Standings" asp-action="Index">Standings</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Schedule")" aria-current="@Current("Schedule")" asp-controller="Schedule" asp-action="Index">Schedule</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Leaders")" aria-current="@Current("Leaders")" asp-controller="Leaders" asp-action="Index">Leaders</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Stats")" aria-current="@Current("Stats")" asp-controller="Stats" asp-action="Index">Stats</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Characters")" aria-current="@Current("Characters")" asp-controller="Characters" asp-action="Index">Characters</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Records")" aria-current="@Current("Records")" asp-controller="Records" asp-action="Index">Records</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Awards")" aria-current="@Current("Awards")" asp-controller="Awards" asp-action="Index">Awards</a></li>
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             <li class="nav-item dropdown">
@@ -61,7 +77,7 @@
         </nav>
     </header>
 
-    <main role="main" class="container py-4">
+    <main role="main" id="main" tabindex="-1" class="container py-4">
         @if (TempData["Saved"] is string saved)
         {
             <div class="alert alert-success alert-dismissible fade show" role="status">

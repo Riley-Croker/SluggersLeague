@@ -6,9 +6,10 @@
 else
 {
     <div class="row g-3">
-        @foreach (var division in Model.GroupBy(r => r.Team.Division))
+        @{ var divisions = Model.GroupBy(r => r.Team.Division).ToList(); }
+        @foreach (var division in divisions)
         {
-            <div class="col-lg-6 division-@(division.Key?.ToString().ToLowerInvariant() ?? "none")">
+            <div class="@(divisions.Count == 1 ? "col-12" : "col-lg-6") division-@(division.Key?.ToString().ToLowerInvariant() ?? "none")">
                 <div class="division-title">@(division.Key is null ? "League" : $"{division.Key} Division")</div>
                 <div class="table-wrap">
                     <table class="table table-sm stat-table standings">

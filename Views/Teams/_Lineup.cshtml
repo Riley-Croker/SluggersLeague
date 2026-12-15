@@ -86,7 +86,7 @@
             </div>
         }
 
-        <div class="@(lineup is null ? null : "tab-pane fade")" id="lineup-roster" role="@(lineup is null ? null : "tabpanel")" aria-labelledby="@(lineup is null ? null : "lineup-roster-tab")">
+        <div class="@(lineup is null ? null : "tab-pane fade")" id="lineup-roster" role="@(lineup is null ? null : "tabpanel")" aria-labelledby="@(lineup is null ? null : "lineup-roster-tab")" tabindex="@(lineup is null ? null : "0")">
             @if (Model.Roster.Count == 0)
             {
                 <p class="text-muted m-3">No roster recorded.</p>
@@ -100,7 +100,7 @@
                             <span class="pos">@(r.Position ?? "BN")</span>
                             <partial name="_Portrait" model='new Portrait(r.Character.Name, Size: "sm")' />
                             <a asp-controller="Characters" asp-action="Show" asp-route-id="@r.Character.Id">@r.Character.Name</a>
-                            <span class="games">@(r.Games == 0 ? "no games" : $"{r.Games} G")</span>
+                            <span class="games">@(r.Games switch { null => "", 0 => "no games", var n => $"{n} G" })</span>
                         </li>
                     }
                 </ul>

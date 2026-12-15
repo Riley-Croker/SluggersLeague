@@ -3,6 +3,11 @@
 
 <h1>Leaders</h1>
 <partial name="_SeasonPicker" model="Model" />
+@if (Model.Groups.All(g => g.Boards.All(b => b.Entries.Count == 0)))
+{
+    <p class="text-muted">No games played yet this season, so nobody leads anything. Check back after week 1.</p>
+    return;
+}
 <p class="small text-muted">
     @Model.Qualifiers.Describe Traded characters count their whole season.
     @if (Model.Season.Number == 1)

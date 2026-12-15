@@ -93,7 +93,7 @@ public sealed record Bracket(IReadOnlyList<BracketSeries> Series)
 public sealed record AwardFinish(int SeasonNumber, AwardType Award, int Place);
 
 /// <summary>Reads how seasons ended: playoff series and award votes.</summary>
-public class PostseasonService(SluggersDbContext db)
+public class PostseasonService(SluggersDbContext db, LeagueService league)
 {
     /// <summary>The season's bracket, or null if it has no playoff series yet.</summary>
     public async Task<Bracket?> BracketAsync(int seasonId, IReadOnlyList<Game> seasonGames, CancellationToken ct = default)
@@ -149,13 +149,25 @@ public class PostseasonService(SluggersDbContext db)
             .Select(a => new AwardFinish(a.Season.Number, a.Award, a.Place))
             .ToListAsync(ct);
 
-    /// <summary>Seasons in which the character played for the team that won the Championship.</summary>
-    public Task<List<int>> ChampionshipSeasonsAsync(int characterId, CancellationToken ct = default) =>
-        db.PlayoffSeries
-            .Where(s => s.Round == PlayoffRound.Championship && s.WinnerTeamId != null &&
-                        db.StatLines.Any(l => l.CharacterId == characterId && l.TeamId == s.WinnerTeamId))
-            .Select(s => s.Season.Number).OrderBy(n => n)
+    /// <summary>
+    /// Seasons in which the character was on the champion's final roster. Someone traded away
+    /// mid-season played for the winner but doesn't get the ring.
+    /// </summary>
+    public async Task<List<int>> ChampionshipSeasonsAsync(int characterId, CancellationToken ct = default)
+    {
+        var titles = await db.PlayoffSeries.AsNoTracking()
+            .Where(s => s.Round == PlayoffRound.Championship && s.WinnerTeamId != null)
+            .Select(s => new { s.SeasonId, s.Season.Number, Winner = s.WinnerTeamId!.Value })
             .ToListAsync(ct);
+
+        var seasons = new List<int>();
+        foreach (var t in titles)
+        {
+            var rosters = await league.RostersAsync(t.SeasonId, ct);
+            if (rosters.GetValueOrDefault(t.Winner)?.Any(c => c.Id == characterId) == true) seasons.Add(t.Number);
+        }
+        return seasons.Order().ToList();
+    }
 
     /// <summary>How far the team got: the last series it played, or null if it missed the playoffs.</summary>
     public async Task<BracketSeries?> TeamFinishAsync(Team team, IReadOnlyList<Game> seasonGames, CancellationToken ct = default)

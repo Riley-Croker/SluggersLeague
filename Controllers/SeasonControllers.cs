@@ -15,6 +15,8 @@ public abstract class SeasonControllerBase(LeagueService league) : Controller
     /// <returns>Null when ?season= names a season that doesn't exist.</returns>
     protected async Task<(Season Season, List<Season> All)?> SeasonAsync(int? number, CancellationToken ct)
     {
+        // ?season=abc doesn't bind (number is null): that's a bad link, not "the latest season".
+        if (number is null && !string.IsNullOrEmpty(Request.Query["season"])) return null;
         var season = await league.FindSeasonAsync(number, ct);
         return season is null ? null : (season, await league.SeasonsAsync(ct));
     }
@@ -52,10 +54,15 @@ public class HomeController(LeagueService league, PostseasonService postseason) 
         });
     }
 
-    [Route("error")]
+    /// <summary>Crashes land on /error, and empty 4xx responses on /error/{code} (UseStatusCodePages).</summary>
+    [Route("error/{code:int?}")]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-    public IActionResult Error() =>
-        View(new ErrorViewModel { RequestId = System.Diagnostics.Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+    public IActionResult Error(int? code) =>
+        View(new ErrorViewModel
+        {
+            StatusCode = code ?? 500,
+            RequestId = System.Diagnostics.Activity.Current?.Id ?? HttpContext.TraceIdentifier,
+        });
 }
 
 [Route("standings")]
@@ -65,7 +72,29 @@ public class StandingsController(LeagueService league) : SeasonControllerBase(le
     public async Task<IActionResult> Index(int? season, CancellationToken ct)
     {
         if (await SeasonAsync(season, ct) is not var (s, all)) return NotFound();
-        return View(new StandingsPage { Season = s, Seasons = all, Rows = await League.StandingsAsync(s, ct) });
+        var rows = await League.StandingsAsync(s, ct);
+        var games = (await League.GamesAsync(s.Id, ct))
+            .Where(g => g.Stage == GameStage.RegularSeason && g.HomeScore is not null).ToList();
+
+        // The table ranks ties by run differential, but the seeds are what the league actually
+        // played. Where a seed jumped a team ahead of one above it, say how (head-to-head).
+        var notes = new List<string>();
+        foreach (var division in rows.GroupBy(r => r.Team.Division))
+        {
+            var list = division.ToList();
+            for (var i = 0; i < list.Count; i++)
+            for (var j = i + 1; j < list.Count; j++)
+            {
+                var (above, below) = (list[i], list[j]);
+                if (above.Team.PlayoffSeed is not { } a || below.Team.PlayoffSeed is not { } b || b > a) continue;
+                var meetings = games.Where(g => (g.HomeTeamId == above.Team.Id && g.AwayTeamId == below.Team.Id) ||
+                                                (g.HomeTeamId == below.Team.Id && g.AwayTeamId == above.Team.Id)).ToList();
+                var wins = meetings.Count(g => (g.HomeTeamId == below.Team.Id) == (g.HomeScore > g.AwayScore));
+                notes.Add($"The {below.Team.Name} were seeded ahead of the {above.Team.Name}" +
+                          (meetings.Count == 0 ? "." : $" on head-to-head: they won the season series {wins}–{meetings.Count - wins}."));
+            }
+        }
+        return View(new StandingsPage { Season = s, Seasons = all, Rows = rows, SeedNotes = notes });
     }
 }
 

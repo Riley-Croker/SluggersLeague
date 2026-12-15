@@ -2,7 +2,12 @@
 @inject ArtService Art
 @{
     var g = Model.Game;
-    ViewData["Title"] = $"{g.AwayTeam.Name} @ {g.HomeTeam.Name}";
+    // Season 1 never recorded who was home, so it's "vs" there.
+    var matchup = g.Season.Number == 1 ? $"{g.AwayTeam.Name} vs {g.HomeTeam.Name}" : $"{g.AwayTeam.Name} @ {g.HomeTeam.Name}";
+    ViewData["Title"] = matchup;
+    var meta = new List<string> { g.Week is { } wk ? $"Week {wk}" : $"{PlayoffNames.Round(g.PlayoffRound!.Value)} game {g.SeriesGameNumber}" };
+    if (g.TimeOfDay is not null) meta.Add($"{g.TimeOfDay} game");
+    if (g.PlayedAt is { } playedAt) meta.Add(playedAt.ToString("ddd d MMM yyyy"));
     var fieldArt = g.Field is null ? null : Art.Find(ArtKind.Field, g.Field.Name);
 
     StatTable Table(BoxSide side)
@@ -26,11 +31,9 @@
     @if (fieldArt is not null) { <img src="@Url.Content(fieldArt)" asp-append-version="true" alt="" /> }
     @if (g.Field is not null) { <span class="stadium-name">@g.Field.Name</span> }
     <div class="stadium-body">
+        <h1 class="visually-hidden">@matchup</h1>
         <div class="meta small mb-2">
-            <a class="text-white" asp-controller="Schedule" asp-action="Index" asp-route-season="@g.Season.Number">Season @g.Season.Number</a> ·
-            @(g.Week is { } w ? $"Week {w}" : $"{PlayoffNames.Round(g.PlayoffRound!.Value)} game {g.SeriesGameNumber}")
-            @if (g.TimeOfDay is not null) { <text>· @g.TimeOfDay game</text> }
-            @if (g.PlayedAt is { } at) { <text>· @at.ToString("ddd d MMM yyyy")</text> }
+            <a class="text-white" asp-controller="Schedule" asp-action="Index" asp-route-season="@g.Season.Number">Season @g.Season.Number</a> · @string.Join(" · ", meta)
         </div>
         <div class="scoreboard">
             @foreach (var side in new[] { Model.Away, Model.Home })

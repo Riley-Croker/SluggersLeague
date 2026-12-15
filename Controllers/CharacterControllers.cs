@@ -30,6 +30,7 @@ public class StatsController(SluggersDbContext db, LeagueService league) : Contr
             chosen = listed.FirstOrDefault(s => s.Number == number);
             if (chosen is null) return NotFound();
         }
+        else if (!string.IsNullOrEmpty(season)) return NotFound();
         else chosen = listed.LastOrDefault();
 
         var query = db.StatLines.AsNoTracking().Include(l => l.Character).Include(l => l.Season).Include(l => l.Team);
@@ -138,7 +139,7 @@ public class CharactersController(SluggersDbContext db, LeagueService league, Po
             .. allStar.Where(s => s == n).Select(_ => new Honour($"{PlayoffNames.AllStarIcon} All-Star", null, Awards(n, "all-stars"))),
             .. awards.Where(a => a.SeasonNumber == n).OrderBy(a => a.Place).ThenBy(a => a.Award).Select(a => new Honour(
                 $"{PlayoffNames.AwardIcon(a.Award)} {PlayoffNames.Award(a.Award)}" + (a.Place == 1 ? "" : $" {PlayoffNames.Ordinal(a.Place)}"),
-                a.Place != 1 ? null : a.Award == AwardType.Lvp ? "shame" : "gold", Awards(n))),
+                a.Place != 1 ? null : a.Award == AwardType.Lvp ? "shame" : "gold", Awards(n, $"award-{a.Award}"))),
         ];
         for (var i = 0; i < rows.Count; i++)
         {
@@ -157,7 +158,7 @@ public class CharactersController(SluggersDbContext db, LeagueService league, Po
         }.Concat(Enum.GetValues<AwardType>().Select(award => Count(PlayoffNames.AwardIcon(award), PlayoffNames.Award(award),
             award == AwardType.Lvp ? "shame" : "gold",
             awards.Where(a => a.Award == award && a.Place == 1).Select(a => a.SeasonNumber).Order().ToList(),
-            n => Awards(n))))
+            n => Awards(n, $"award-{award}"))))
         .OfType<HonourCount>().ToList();
 
         if (lines.Count > 0)

@@ -671,7 +671,7 @@ a.chip:hover { text-decoration: none; filter: brightness(1.1); }
 /* ==== Editor pages ========================================================================= */
 
 .sign-in-panel { max-width: 28rem; }
-.editor-sign-in { display: inline-block; margin-top: .35rem; color: rgba(255, 255, 255, .45); font-size: .8rem; }
+.editor-sign-in { display: inline-block; margin-top: .35rem; color: rgba(255, 255, 255, .7); font-size: .8rem; }
 .editor-sign-in:hover { color: var(--sl-yellow); }
 .editor-link { color: var(--sl-yellow) !important; }
 .game-card-links { display: inline-flex; gap: .75rem; }
@@ -760,7 +760,7 @@ a.chip:hover { text-decoration: none; filter: brightness(1.1); }
 
 .award-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
   gap: 1rem;
 }
 .award-name { font-size: 1.3rem; margin: 0; color: var(--sl-gold-text); }
@@ -960,3 +960,22 @@ a.chip:hover { text-decoration: none; filter: brightness(1.1); }
 .lineup-form-head, .lineup-form-row { display: grid; grid-template-columns: 2rem 1fr 7rem; gap: .5rem; align-items: center; }
 .lineup-form-head { font-size: .75rem; color: var(--sl-ink-dim); margin-bottom: .3rem; }
 .lineup-form-row { margin-bottom: .4rem; }
+
+/* ---- Not found / error page ----------------------------------------------------------- */
+.error-hero h1 { margin: .3rem 0 .6rem; font-family: var(--sl-display); font-size: clamp(2rem, 6vw, 3.2rem); }
+
+/* Keyboard users can jump past the nav. Hidden until it gets focus. */
+.skip-link {
+  position: absolute;
+  left: .75rem;
+  top: -3rem;
+  z-index: 1000;
+  padding: .4rem .8rem;
+  border-radius: 999px;
+  background: var(--sl-glossy);
+  color: #18315e;
+  font-weight: 800;
+  text-decoration: none;
+}
+.skip-link:focus { top: .5rem; }
+main:focus { outline: none; }

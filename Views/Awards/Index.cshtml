@@ -61,7 +61,7 @@ else
                                 <span class="award-place">@PlayoffNames.Ordinal(v.Place)</span>
                                 <a asp-controller="Characters" asp-action="Show" asp-route-id="@v.CharacterId">@v.Character.Name</a>
                                 <span class="small text-muted">@v.Team?.Name</span>
-                                <span class="award-points">@v.Points</span>
+                                <span class="award-points">@v.Points<span class="visually-hidden"> points</span></span>
                             </div>
                             <div class="award-bar" aria-hidden="true"><span style="width: @(Math.Round(100.0 * v.Points / top))%"></span></div>
                         </li>

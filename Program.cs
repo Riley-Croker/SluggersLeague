@@ -152,6 +152,10 @@ if (!app.Environment.IsDevelopment())
     // and already redirects http -> https; UseForwardedHeaders (above) tells the app.
 }
 
+// A bare 404 (bad link, unknown id) re-runs as /error/404 so visitors get a real page
+// instead of a blank one. The status code stays 404.
+app.UseStatusCodePagesWithReExecute("/error/{0}");
+
 // Character and stadium pictures dropped into wwwroot/img after a build aren't in
 // MapStaticAssets' build-time list, so plain static files serve those.
 app.UseStaticFiles();

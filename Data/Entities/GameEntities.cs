@@ -44,6 +44,13 @@ public class Game
     /// </summary>
     public bool IsScoreEstimated { get; set; }
 
+    /// <summary>
+    /// Whether any stat lines were kept for this game (season 1 and the playoffs have final
+    /// scores only). Not stored: LeagueService.GamesAsync fills it in for game lists.
+    /// </summary>
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+    public bool HasBoxScore { get; set; }
+
     public int? FieldId { get; set; }
     public Field? Field { get; set; }
 

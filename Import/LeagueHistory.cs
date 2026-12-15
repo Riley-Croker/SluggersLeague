@@ -124,13 +124,14 @@ public static class LeagueHistory
     /// <summary>
     /// Season 2's playoffs, from the league chat (Riley, 14 Dec 2026). The Division Series were
     /// one game each. Nobody kept the Division Championship scores, only who went through.
-    /// The Right Division Series game is stored as posted (Monsters at the Muscles, Daisy Cruiser), even though
-    /// Fire Bro, a Monster, won it with a walk-off in the bottom of the 8th.
+    /// Both Division Series were at the 2 seed, per the league's preview post: Smarts at the Rookies
+    /// (Wario City) and Monsters at the Muscles (Daisy Cruiser). The Rookies were seeded ahead of
+    /// the Smarts on head-to-head (2–1), though the Smarts had the better run differential.
     /// </summary>
     public static readonly PlayoffSeriesResult[] Season2Playoffs =
     [
         new(PlayoffRound.DivisionSeries, Division.Left, "Rookies", "Smarts", "Rookies",
-            [new(1, "Smarts", "Rookies", 1, 3)]),
+            [new(1, "Smarts", "Rookies", 1, 3, "Wario City")]),
         new(PlayoffRound.DivisionSeries, Division.Right, "Muscles", "Monsters", "Monsters",
             [new(1, "Monsters", "Muscles", 1, 0, "Daisy Cruiser")]),
         new(PlayoffRound.DivisionChampionship, Division.Left, "Fireballs", "Rookies", "Rookies", []),

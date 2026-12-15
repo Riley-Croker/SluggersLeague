@@ -30,6 +30,9 @@ public sealed record TeamCard(StandingRow Row, int RosterSize);
 public sealed class StandingsPage : SeasonPage
 {
     public required IReadOnlyList<StandingRow> Rows { get; init; }
+
+    /// <summary>Where the playoff seeds don't follow the table's order, and why.</summary>
+    public IReadOnlyList<string> SeedNotes { get; init; } = [];
 }
 
 public sealed class SchedulePage : SeasonPage
@@ -111,7 +114,7 @@ public sealed class TeamPage
     public IReadOnlyDictionary<int, StatTotals> PlayerTotals { get; init; } = new Dictionary<int, StatTotals>();
 }
 
-public sealed record RosterEntry(Character Character, string? Position, int Games);
+public sealed record RosterEntry(Character Character, string? Position, int? Games);
 
 public sealed class StatsPage
 {

@@ -81,14 +81,8 @@
 
 <section class="mb-4">
     <h2><a asp-controller="Standings" asp-action="Index" asp-route-season="@Model.Season.Number">Standings</a></h2>
-    @if (Model.Standings.Sum(r => r.GamesPlayed) == 0 && Model.Season.Number == 1)
-    {
-        <p class="text-muted">Season 1 was cut short, and only season totals were kept, so there are no standings.</p>
-    }
-    else
-    {
-        <partial name="_StandingsTable" model="Model.Standings" />
-    }
+    <partial name="_StandingsTable" model="Model.Standings" />
+    @if (Model.Season.Number == 1) { <partial name="_Season1Note" /> }
 </section>
 
 @if (latest is not null)
@@ -100,12 +94,16 @@
     </section>
 }
 
-<section class="mb-4">
-    <h2><a asp-controller="Leaders" asp-action="Index" asp-route-season="@Model.Season.Number">Leaders</a></h2>
-    <div class="row g-3">
-        @foreach (var board in Model.Leaders)
-        {
-            <div class="col-md-4"><partial name="_Leaderboard" model="board" /></div>
-        }
-    </div>
-</section>
+@* Before the first game there's nobody to lead anything, so the section waits. *@
+@if (Model.Leaders.Any(b => b.Entries.Count > 0))
+{
+    <section class="mb-4">
+        <h2><a asp-controller="Leaders" asp-action="Index" asp-route-season="@Model.Season.Number">Leaders</a></h2>
+        <div class="row g-3">
+            @foreach (var board in Model.Leaders)
+            {
+                <div class="col-md-4"><partial name="_Leaderboard" model="board" /></div>
+            }
+        </div>
+    </section>
+}
