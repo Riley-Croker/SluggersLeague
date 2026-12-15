@@ -32,6 +32,19 @@
             <span class="allstar-name"><b>@p.Position</b> @p.Name</span>
         </a>
     }
+    @if (Model.Bench is { Count: > 0 } bench)
+    {
+        <div class="park-dugout">
+            <span class="park-dugout-label">Bench</span>
+            @foreach (var p in bench)
+            {
+                <a class="park-dugout-player" asp-controller="Characters" asp-action="Show" asp-route-id="@p.CharacterId" title="@p.Title">
+                    <partial name="_Portrait" model='new Portrait(p.Name, ArtKind.Character, "xs")' />
+                    <span>@p.Name</span>
+                </a>
+            }
+        </div>
+    }
     @if (Model.Caption is not null)
     {
         <figcaption class="allstar-caption">@Model.Caption</figcaption>

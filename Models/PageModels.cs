@@ -52,7 +52,9 @@ public sealed record AwardResults(AwardType Award, IReadOnlyList<AwardVote> Fina
 }
 
 /// <summary>Players to stand on the _Ballpark drawing. Caption is drawn on the field; Label is for screen readers.</summary>
-public sealed record Ballpark(string? Caption, string Label, IReadOnlyList<BallparkSpot> Spots);
+/// <summary>Bench players sit in a dugout in the bottom-left corner (team lineups only).</summary>
+public sealed record Ballpark(string? Caption, string Label, IReadOnlyList<BallparkSpot> Spots,
+    IReadOnlyList<BallparkSpot>? Bench = null);
 
 public sealed record BallparkSpot(string Position, int CharacterId, string Name, string Title);
 

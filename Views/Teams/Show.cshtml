@@ -56,36 +56,9 @@
     }
 </p>
 
-@* A finished season with no box scores (season 1) has no lineup to show, except to editors who could set one. *@
-@if (Model.Lineup is not null || t.Season.Status != SeasonStatus.Complete || User.Identity?.IsAuthenticated == true)
-{
-    <partial name="_Lineup" model="Model" />
-}
-
 <div class="row g-4">
     <section class="col-lg-5">
-        <h2>Roster</h2>
-        @if (Model.Roster.Count == 0)
-        {
-            <p class="text-muted">No roster recorded.</p>
-        }
-        else
-        {
-            <div class="panel p-0 overflow-hidden">
-                <ul class="roster">
-                    @foreach (var r in Model.Roster)
-                    {
-                        <li class="@(r.Position is null ? "bench" : null)">
-                            <span class="pos">@(r.Position ?? "BN")</span>
-                            <partial name="_Portrait" model='new Portrait(r.Character.Name, Size: "sm")' />
-                            <a asp-controller="Characters" asp-action="Show" asp-route-id="@r.Character.Id">@r.Character.Name</a>
-                            <span class="games">@(r.Games == 0 ? "no games" : $"{r.Games} G")</span>
-                        </li>
-                    }
-                </ul>
-            </div>
-            <p class="small text-muted mt-2">Position is where each character played most often for this team.</p>
-        }
+        <partial name="_Lineup" model="Model" />
 
         @if (Model.Moves.Count > 0)
         {

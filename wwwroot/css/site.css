@@ -907,32 +907,54 @@ a.chip:hover { text-decoration: none; filter: brightness(1.1); }
 
 /* ---- Team page lineup: field or batting order ---------------------------------------- */
 
+/* The tabs sit in the roster panel's header strip. */
+.lineup-tabs {
+  gap: .3rem;
+  padding: .55rem .75rem;
+  background: #16244f;
+  border-bottom: 2px dashed #263a70;
+}
 .lineup-tabs .nav-link {
   font-family: var(--sl-display);
-  font-size: .85rem;
-  padding: .2rem .8rem;
+  font-size: .8rem;
+  padding: .15rem .75rem;
   border: 3px solid #4a68b0;
   border-radius: 999px;
   color: var(--sl-ink);
   background: #243766;
-  margin-right: .3rem;
 }
 .lineup-tabs .nav-link.active { background: var(--sl-glossy); border-color: var(--sl-yellow); color: #18315e; }
-.lineup-park { max-width: 30rem; }
 
-.batting-order { list-style: none; padding: 0; margin: 0; max-width: 34rem; display: grid; gap: .4rem; }
-.batting-order li {
+/* The field fills the panel without a frame of its own, capped so it doesn't tower over the results. */
+.lineup-park { max-width: 25rem; margin: 0 auto; padding: .25rem .5rem 0; }
+.lineup-park .allstar-field { border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+
+.batting-order .batting-spot { width: 1.2rem; text-align: center; font-family: var(--sl-display); font-size: 1.1rem; color: var(--sl-gold-text); }
+
+
+.batting-order .bench { opacity: .7; }
+.batting-order .bench .batting-spot { color: var(--sl-ink-dim); }
+
+/* Bench players wait in a dugout in the field's empty bottom-left corner. */
+.park-dugout {
+  position: absolute;
+  left: .4rem;
+  bottom: .4rem;
+  z-index: 1;
   display: flex;
-  align-items: center;
-  gap: .6rem;
-  background: var(--sl-panel);
-  border: 3px solid var(--sl-edge);
-  border-radius: 16px;
-  padding: .3rem .7rem;
+  flex-direction: column;
+  gap: .2rem;
+  padding: .3rem .45rem;
+  border-radius: 12px;
+  background: #0b1530d9;
+  border: 2px solid #263a70;
 }
-.batting-spot { width: 1.5rem; text-align: center; font-family: var(--sl-display); font-size: 1.2rem; color: var(--sl-gold-text); }
-.batting-name { font-weight: 800; color: var(--sl-ink); }
-.batting-stats { margin-left: auto; font-size: .8rem; color: var(--sl-ink-dim); white-space: nowrap; }
+.park-dugout-label { font-family: var(--sl-display); font-size: .65rem; letter-spacing: .04em; color: var(--sl-gold-text); text-transform: uppercase; }
+.park-dugout-player { display: flex; align-items: center; gap: .35rem; font-size: .7rem; font-weight: 700; color: #fff; text-decoration: none; white-space: nowrap; }
+.park-dugout-player:hover span { text-decoration: underline; }
+
+.roster-note { font-size: .8rem; color: var(--sl-ink-dim); margin: 0; padding: .45rem .75rem; border-top: 2px dashed #263a70; }
+.roster-note.lineup-source { background: #16244f; }
 
 .lineup-form { max-width: 32rem; }
 .lineup-form-head, .lineup-form-row { display: grid; grid-template-columns: 2rem 1fr 7rem; gap: .5rem; align-items: center; }

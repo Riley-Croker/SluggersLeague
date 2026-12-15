@@ -1,83 +1,135 @@
 @model TeamPage
-@* The lineup two ways: players on the field, or the batting order. Bootstrap tabs switch between them. *@
+@* The roster column's panel: the lineup on the field, the batting order and the full roster, as tabs.
+   With no lineup (season 1) it is just the roster. *@
 @{
     var t = Model.Team;
     var lineup = Model.Lineup;
     var editor = User.Identity?.IsAuthenticated == true;
+    // A finished season with no box scores has nothing to show or set, except to editors.
+    // Anyone on the roster who isn't in the lineup is on the bench.
+    var benched = lineup is null ? [] : Model.Roster
+        .Where(r => lineup.Entries.All(e => e.Character.Id != r.Character.Id)).ToList();
+    var showLineupNote = lineup is null && (t.Season.Status != SeasonStatus.Complete || editor);
 }
-<section class="mb-4" aria-labelledby="lineup-heading">
-    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-        <h2 id="lineup-heading" class="mb-0">Lineup</h2>
+<div class="d-flex align-items-center gap-2 mb-2">
+    <h2 class="mb-0">Roster</h2>
+    @if (editor)
+    {
+        <a class="btn btn-sm btn-outline-warning ms-auto" asp-controller="Lineups" asp-action="Edit" asp-route-teamId="@t.Id">
+            @(lineup?.IsSaved == true ? "Edit lineup" : "Set lineup")
+        </a>
+    }
+</div>
+
+<div class="panel p-0 overflow-hidden roster-panel">
+    @if (lineup is not null)
+    {
+        <ul class="nav nav-pills lineup-tabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="lineup-field-tab" data-bs-toggle="pill" data-bs-target="#lineup-field"
+                        type="button" role="tab" aria-controls="lineup-field" aria-selected="true">Field</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="lineup-order-tab" data-bs-toggle="pill" data-bs-target="#lineup-order"
+                        type="button" role="tab" aria-controls="lineup-order" aria-selected="false">Batting order</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="lineup-roster-tab" data-bs-toggle="pill" data-bs-target="#lineup-roster"
+                        type="button" role="tab" aria-controls="lineup-roster" aria-selected="false">Roster</button>
+            </li>
+        </ul>
+    }
+
+    <div class="tab-content">
         @if (lineup is not null)
         {
-            <ul class="nav nav-pills lineup-tabs" role="tablist">
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link active" id="lineup-field-tab" data-bs-toggle="pill" data-bs-target="#lineup-field"
-                            type="button" role="tab" aria-controls="lineup-field" aria-selected="true">Field</button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="lineup-order-tab" data-bs-toggle="pill" data-bs-target="#lineup-order"
-                            type="button" role="tab" aria-controls="lineup-order" aria-selected="false">Batting order</button>
-                </li>
-            </ul>
-        }
-        @if (editor)
-        {
-            <a class="btn btn-sm btn-outline-warning ms-auto" asp-controller="Lineups" asp-action="Edit" asp-route-teamId="@t.Id">
-                @(lineup?.IsSaved == true ? "Edit lineup" : "Set lineup")
-            </a>
-        }
-    </div>
-
-    @if (lineup is null)
-    {
-        <p class="text-muted">
-            @(t.Season.Status == SeasonStatus.Complete
-                ? "No lineup was kept for this season."
-                : $"No lineup yet. It shows up once the team plays a game{(editor ? ", or set one now" : "")}.")
-        </p>
-    }
-    else
-    {
-        <p class="small text-muted mb-2">
-            @if (lineup.IsSaved)
-            {
-                <text>Set by an editor.</text>
-            }
-            else if (lineup.FromGame is { } g)
-            {
-                var opponent = g.HomeTeamId == t.Id ? g.AwayTeam : g.HomeTeam;
-                <text>From their latest game, </text>
-                <a asp-controller="Games" asp-action="Show" asp-route-id="@g.Id">@(g.Week is { } w ? $"week {w}" : "playoffs") @(g.HomeTeamId == t.Id ? "vs" : "at") the @opponent.Name</a><text>.</text>
-            }
-        </p>
-        <div class="tab-content lineup-panes">
             <div class="tab-pane fade show active" id="lineup-field" role="tabpanel" aria-labelledby="lineup-field-tab" tabindex="0">
                 @{
                     var park = new Ballpark(null, $"{t.Name} lineup on the field",
                         lineup.Entries.Select(e => new BallparkSpot(e.Position, e.Character.Id, e.Character.Name,
-                            $"{e.Character.Name} · batting {PlayoffNames.Ordinal(e.Order)}")).ToList());
+                            $"{e.Character.Name} · batting {PlayoffNames.Ordinal(e.Order)}")).ToList(),
+                        benched.Select(r => new BallparkSpot("BN", r.Character.Id, r.Character.Name, $"{r.Character.Name} · bench")).ToList());
                 }
                 <div class="lineup-park"><partial name="_Ballpark" model="park" /></div>
             </div>
             <div class="tab-pane fade" id="lineup-order" role="tabpanel" aria-labelledby="lineup-order-tab" tabindex="0">
-                <ol class="batting-order">
+                <ol class="roster batting-order">
                     @foreach (var e in lineup.Entries)
                     {
                         var s = Model.PlayerTotals.GetValueOrDefault(e.Character.Id);
                         <li>
                             <span class="batting-spot">@e.Order</span>
+                            <span class="pos">@e.Position</span>
                             <partial name="_Portrait" model='new Portrait(e.Character.Name, ArtKind.Character, "sm")' />
-                            <a class="batting-name" asp-controller="Characters" asp-action="Show" asp-route-id="@e.Character.Id">@e.Character.Name</a>
-                            <span class="chip">@e.Position</span>
+                            <a asp-controller="Characters" asp-action="Show" asp-route-id="@e.Character.Id">@e.Character.Name</a>
                             @if (s is not null && s.HasBatting)
                             {
-                                <span class="batting-stats">@Format.Rate(s.Average) AVG · @Format.Rate(s.Ops) OPS</span>
+                                <span class="games">@Format.Rate(s.Average) · @Format.Rate(s.Ops) OPS</span>
+                            }
+                        </li>
+                    }
+                    @foreach (var r in benched)
+                    {
+                        var s = Model.PlayerTotals.GetValueOrDefault(r.Character.Id);
+                        <li class="bench">
+                            <span class="batting-spot">–</span>
+                            <span class="pos">BN</span>
+                            <partial name="_Portrait" model='new Portrait(r.Character.Name, ArtKind.Character, "sm")' />
+                            <a asp-controller="Characters" asp-action="Show" asp-route-id="@r.Character.Id">@r.Character.Name</a>
+                            @if (s is not null && s.HasBatting)
+                            {
+                                <span class="games">@Format.Rate(s.Average) · @Format.Rate(s.Ops) OPS</span>
                             }
                         </li>
                     }
                 </ol>
             </div>
+        }
+
+        <div class="@(lineup is null ? null : "tab-pane fade")" id="lineup-roster" role="@(lineup is null ? null : "tabpanel")" aria-labelledby="@(lineup is null ? null : "lineup-roster-tab")">
+            @if (Model.Roster.Count == 0)
+            {
+                <p class="text-muted m-3">No roster recorded.</p>
+            }
+            else
+            {
+                <ul class="roster">
+                    @foreach (var r in Model.Roster)
+                    {
+                        <li class="@(r.Position is null ? "bench" : null)">
+                            <span class="pos">@(r.Position ?? "BN")</span>
+                            <partial name="_Portrait" model='new Portrait(r.Character.Name, Size: "sm")' />
+                            <a asp-controller="Characters" asp-action="Show" asp-route-id="@r.Character.Id">@r.Character.Name</a>
+                            <span class="games">@(r.Games == 0 ? "no games" : $"{r.Games} G")</span>
+                        </li>
+                    }
+                </ul>
+                <p class="roster-note">Position is where each character played most often for this team.</p>
+            }
         </div>
+    </div>
+
+    @if (lineup is not null)
+    {
+        <p class="roster-note lineup-source">
+            @if (lineup.IsSaved)
+            {
+                <text>Lineup set by an editor.</text>
+            }
+            else if (lineup.FromGame is { } g)
+            {
+                var opponent = g.HomeTeamId == t.Id ? g.AwayTeam : g.HomeTeam;
+                <text>Lineup from their latest game, </text>
+                <a asp-controller="Games" asp-action="Show" asp-route-id="@g.Id">@(g.Week is { } w ? $"week {w}" : "playoffs") @(g.HomeTeamId == t.Id ? "vs" : "at") the @opponent.Name</a><text>.</text>
+            }
+        </p>
     }
-</section>
+    else if (showLineupNote)
+    {
+        <p class="roster-note lineup-source">
+            @(t.Season.Status == SeasonStatus.Complete
+                ? "No lineup was kept for this season."
+                : $"No lineup yet. It shows up once the team plays a game{(editor ? ", or set one now" : "")}.")
+        </p>
+    }
+</div>
